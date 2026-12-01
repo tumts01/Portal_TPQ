@@ -11289,6 +11289,7 @@ function hitungStatistikKaldik(events) {
   let totalCustom = 0;
   let totalUjian = 0;
   const perBulan = {};
+  const kbmSeqMap = {};
   let minIso = '';
   let maxIso = '';
 
@@ -11305,6 +11306,7 @@ function hitungStatistikKaldik(events) {
     const isHitung = ev.hitungKbm === true || ev.tipe === 'KBM' || ev.tipe === 'AGENDA_KBM';
     if (isHitung) {
       totalKbm++;
+      kbmSeqMap[iso] = totalKbm;
       perBulan[ym].kbm++;
     } else if (ev.tipe === 'PHBN') {
       totalPhbn++;
@@ -11335,7 +11337,8 @@ function hitungStatistikKaldik(events) {
     totalUjian,
     minIso,
     maxIso,
-    perBulan
+    perBulan,
+    kbmSeqMap
   };
 }
 
@@ -11353,8 +11356,8 @@ function loadKalenderPage() {
       .kaldik-month-card { border: 1px solid #dee2e6; border-radius: 10px; overflow: hidden; background: #fff; }
       .kaldik-month-hdr { background: linear-gradient(135deg, #198754, #157347); color: #fff; padding: 8px 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
       .kaldik-grid { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.8rem; }
-      .kaldik-grid th { background: #f8f9fa; text-align: center; padding: 5px 2px; border: 1px solid #e9ecef; font-weight: 700; font-size: 0.74rem; }
-      .kaldik-grid th.kaldik-ahad { color: #dc3545; }
+      .kaldik-grid th { background: #f8f9fa !important; color: #343a40 !important; text-align: center; padding: 5px 2px; border: 1px solid #e9ecef; font-weight: 700; font-size: 0.74rem; }
+      .kaldik-grid th.kaldik-ahad { color: #dc3545 !important; }
       .kaldik-grid td { border: 1px solid #e9ecef; height: 42px; vertical-align: top; padding: 3px 4px; position: relative; transition: transform 0.1s; }
       .kaldik-cell-clickable { cursor: pointer; }
       .kaldik-cell-clickable:hover { outline: 2px solid #0d6efd; z-index: 2; }
@@ -11839,7 +11842,7 @@ function getMonthsSpan(startIso, endIso) {
   return months;
 }
 
-function buildMonthGridHtml(year, month, events, liburFallbackMap, allowClick, kbmCountBulan) {
+function buildMonthGridHtml(year, month, events, liburFallbackMap, allowClick, kbmCountBulan, kbmSeqMap) {
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   let cellsHtml = '';
@@ -11855,17 +11858,29 @@ function buildMonthGridHtml(year, month, events, liburFallbackMap, allowClick, k
         const iso = `${year}-${kaldikPad2(month + 1)}-${kaldikPad2(day)}`;
         const ev = events[iso];
         const fallbackNas = !ev && liburFallbackMap ? liburFallbackMap[iso] : null;
+        const seqNum = (kbmSeqMap && kbmSeqMap[iso]) ? kbmSeqMap[iso] : null;
         let bg = '#ffffff';
         let color = col === 0 ? '#dc3545' : '#212529';
         let tagText = '';
+        let tagWeight = '';
         let titleTip = kaldikFormatIndoHari(iso);
 
         if (ev) {
           const meta = KALDIK_TIPE_META[ev.tipe] || KALDIK_TIPE_META.KBM;
           bg = meta.bg;
           color = meta.color;
-          tagText = ev.tipe === 'KBM' ? 'KBM' : (ev.label || meta.label);
-          titleTip += ` — ${ev.label || meta.label} (${ev.hitungKbm ? 'Dihitung KBM' : 'Non-KBM'})`;
+          if (ev.tipe === 'KBM') {
+            tagText = seqNum ? ('Ke-' + seqNum) : 'KBM';
+            tagWeight = 'font-weight:700;';
+            titleTip += seqNum ? ` — Pertemuan KBM ke-${seqNum}` : ` — ${ev.label || meta.label}`;
+          } else if (ev.tipe === 'AGENDA_KBM') {
+            tagText = seqNum ? (`Ke-${seqNum} • ${ev.label || 'Agenda'}`) : (ev.label || meta.label);
+            tagWeight = 'font-weight:700;';
+            titleTip += ` — ${ev.label || meta.label}${seqNum ? ' (Pertemuan KBM ke-' + seqNum + ')' : ''}`;
+          } else {
+            tagText = ev.label || meta.label;
+            titleTip += ` — ${ev.label || meta.label} (Non-KBM)`;
+          }
         } else if (fallbackNas) {
           bg = '#fff5f5';
           color = '#b02a37';
@@ -11880,7 +11895,7 @@ function buildMonthGridHtml(year, month, events, liburFallbackMap, allowClick, k
         cellsHtml += `
           <td ${clickAttr} style="background:${bg}; color:${color};" title="${titleTip.replace(/"/g, '&quot;')}">
             <div class="kaldik-day-num">${day}</div>
-            ${tagText ? `<div class="kaldik-day-tag">${tagText}</div>` : ''}
+            ${tagText ? `<div class="kaldik-day-tag" style="${tagWeight}">${tagText}</div>` : ''}
           </td>
         `;
         day++;
@@ -11986,7 +12001,7 @@ function renderWorkspaceKaldikKBM() {
     <div class="row g-3 mb-4">
       ${months.map(mo => {
         const kbmBln = stats.perBulan[mo.ym] ? stats.perBulan[mo.ym].kbm : 0;
-        return `<div class="col-xl-4 col-md-6 col-12">${buildMonthGridHtml(mo.year, mo.month, events, liburFallbackMap, isAdmin, kbmBln)}</div>`;
+        return `<div class="col-xl-4 col-md-6 col-12">${buildMonthGridHtml(mo.year, mo.month, events, liburFallbackMap, isAdmin, kbmBln, stats.kbmSeqMap)}</div>`;
       }).join('')}
     </div>
 
@@ -12222,20 +12237,21 @@ function exportKaldikExcel() {
   const sheetDetail = [
     ['RINCIAN HARIAN KALENDER PENDIDIKAN TPQ AL MABRUR'],
     [],
-    ['Tanggal', 'Hari', 'Kategori', 'Dihitung KBM', 'Keterangan']
+    ['Tanggal', 'Hari', 'Pertemuan Ke', 'Kategori', 'Dihitung KBM', 'Keterangan']
   ];
   keys.forEach(iso => {
     const ev = events[iso];
     const d = kaldikParseISO(iso);
     const meta = KALDIK_TIPE_META[ev.tipe] || { label: ev.tipe };
-    sheetDetail.push([iso, d ? KALDIK_NAMA_HARI[d.getDay()] : '-', meta.label, ev.hitungKbm ? 'YA' : 'TIDAK', ev.label || '-']);
+    const seqNum = (stats.kbmSeqMap && stats.kbmSeqMap[iso]) ? stats.kbmSeqMap[iso] : '-';
+    sheetDetail.push([iso, d ? KALDIK_NAMA_HARI[d.getDay()] : '-', seqNum, meta.label, ev.hitungKbm ? 'YA' : 'TIDAK', ev.label || '-']);
   });
 
   const wb = XLSX.utils.book_new();
   const ws1 = XLSX.utils.aoa_to_sheet(sheetBulan);
   ws1['!cols'] = [{ wch: 20 }, { wch: 15 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 14 }, { wch: 10 }];
   const ws2 = XLSX.utils.aoa_to_sheet(sheetDetail);
-  ws2['!cols'] = [{ wch: 14 }, { wch: 10 }, { wch: 18 }, { wch: 14 }, { wch: 40 }];
+  ws2['!cols'] = [{ wch: 14 }, { wch: 10 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 40 }];
   XLSX.utils.book_append_sheet(wb, ws1, 'Rekap Per Bulan');
   XLSX.utils.book_append_sheet(wb, ws2, 'Rincian Harian');
   XLSX.writeFile(wb, `Kalender_Pendidikan_TPQ_${_kaldikState.tahun_ajaran || 'KBM'}.xlsx`);
@@ -12305,7 +12321,7 @@ function cetakKaldik() {
       <div class="months-grid">
         ${months.map(mo => {
           const kbmBln = stats.perBulan[mo.ym] ? stats.perBulan[mo.ym].kbm : 0;
-          return buildMonthGridHtml(mo.year, mo.month, events, liburFallbackMap, false, kbmBln);
+          return buildMonthGridHtml(mo.year, mo.month, events, liburFallbackMap, false, kbmBln, stats.kbmSeqMap);
         }).join('')}
       </div>
       <h4 style="margin:6px 0 4px 0; font-size:11px;">Daftar Hari Libur (PHBN/PHBI), Kegiatan Rutin &amp; Agenda TPQ:</h4>
