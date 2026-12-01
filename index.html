@@ -5359,66 +5359,81 @@ function ubahModePresensi(modeTarget) {
   <script>
 function loadBendaharaPage() {
   const contentArea = document.getElementById('contentArea');
-  
+
   contentArea.innerHTML = `
     <style>
         .pembayaran-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #198754 0%, #0d6efd 100%);
             color: white;
-            padding: 2.5rem 0;
-            margin-bottom: 2rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            border-radius: 12px;
+            padding: 1.75rem 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-radius: 14px;
         }
         .pembayaran-card {
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-            border: none;
-            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid #eef0f3;
+            margin-bottom: 1.25rem;
             border-radius: 12px;
             background: white;
         }
         .pembayaran-card-header {
             background-color: white;
-            border-bottom: 1px solid #f1f1f1;
-            font-weight: bold;
+            border-bottom: 1px solid #f1f3f5;
+            font-weight: 700;
             border-radius: 12px 12px 0 0;
-            padding: 1rem;
+            padding: 0.9rem 1.1rem;
         }
         .status-lunas {
-            background-color: #d4edda;
-            color: #155724;
-            padding: 0.2rem 0.4rem;
+            background-color: #d1e7dd;
+            color: #0f5132;
+            padding: 0.15rem 0.45rem;
             border-radius: 4px;
-            font-size: 0.7rem;
-            font-weight: bold;
+            font-size: 0.68rem;
+            font-weight: 700;
             display: inline-block;
-            margin-top: 2px;
         }
         .status-belum {
             background-color: #f8d7da;
-            color: #721c24;
-            padding: 0.2rem 0.4rem;
+            color: #842029;
+            padding: 0.15rem 0.45rem;
             border-radius: 4px;
-            font-size: 0.7rem;
-            font-weight: bold;
+            font-size: 0.68rem;
+            font-weight: 700;
             display: inline-block;
-            margin-top: 2px;
+        }
+        .status-bebas {
+            background-color: #e2e3e5;
+            color: #41464b;
+            padding: 0.15rem 0.45rem;
+            border-radius: 4px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            display: inline-block;
         }
         .bulan-item {
-            border: 1px solid #dee2e6;
+            border: 1px solid #e9ecef;
             border-radius: 8px;
-            padding: 0.6rem;
-            margin-bottom: 0.5rem;
+            padding: 0.5rem 0.65rem;
             height: 100%;
+            background: #fff;
         }
-        .bulan-lunas { border-left: 5px solid #28a745; background-color: #fcfdfc; }
-        .bulan-belum { border-left: 5px solid #dc3545; background-color: #fffdfd; }
-        
+        .bulan-lunas { border-left: 4px solid #198754; background-color: #f8fffb; }
+        .bulan-belum { border-left: 4px solid #dc3545; background-color: #fffafa; }
+        .bulan-bebas { border-left: 4px solid #6c757d; background-color: #f8f9fa; }
+        .ta-section-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #495057;
+            border-bottom: 1px solid #eef0f3;
+            padding-bottom: 0.3rem;
+            margin-bottom: 0.55rem;
+        }
         .preview-card {
             border: 1px solid #eee;
             border-radius: 12px;
             padding: 25px;
-            max-width: 450px;
+            max-width: 480px;
             margin: 0 auto;
             background: white;
         }
@@ -5431,54 +5446,266 @@ function loadBendaharaPage() {
         .status-table {
             width: 100%;
             font-size: 0.85rem;
-            margin-top: 15px;
+            margin-top: 12px;
             border-collapse: collapse;
         }
-        .status-table th, .status-table td { border: 1px solid #eee; padding: 8px; }
+        .status-table th, .status-table td { border: 1px solid #dee2e6; padding: 6px 8px; }
+        .bend-tab-btn {
+            border-radius: 10px !important;
+            font-weight: 600;
+            padding: 0.55rem 1.1rem;
+        }
     </style>
 
-    <div class="pembayaran-header text-center">
-        <h2>Sistem Pembayaran TPQ Al Mabrur</h2>
-        <p class="lead mb-0">Manajemen Keuangan Santri Generasi Qur'ani</p>
+    <div class="pembayaran-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h3 class="mb-0 fw-bold"><i class="fas fa-wallet me-2"></i>Sistem Bendahara TPQ Al Mabrur</h3>
+                <span class="badge bg-light text-success fw-semibold">Database Terpadu</span>
+            </div>
+            <p class="mb-0 opacity-75 small">Tersinkron otomatis dengan database Santri utama &bull; Hanya menampilkan tagihan yang belum lunas agar ringkas</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-light text-success fw-bold btn-sm px-3" onclick="bendSwitchTab('tagihan')">
+                <i class="fas fa-plus-circle me-1"></i> Buat Tagihan Baru
+            </button>
+            <button class="btn btn-outline-light btn-sm px-3" onclick="loadData()">
+                <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+        </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-4">
-            <div class="pembayaran-card">
-                <div class="pembayaran-card-header">Cari Siswa</div>
-                <div class="card-body p-3">
-                    <div class="mb-3">
-                        <input type="text" id="searchInput" class="form-control" placeholder="Ketik nama santri...">
-                    </div>
-                    <div class="mb-3">
-                        <select id="kelasFilter" class="form-select">
-                            <option value="">Semua Kelas</option>
-                        </select>
-                    </div>
-                    <button class="btn btn-primary w-100" onclick="cariSiswa()">Cari Data</button>
-                </div>
-            </div>
+    <ul class="nav nav-pills mb-3 gap-2" id="bendTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active bend-tab-btn" id="tab-bayar-btn" data-bs-toggle="pill" data-bs-target="#tab-bayar" type="button" role="tab">
+                <i class="fas fa-money-check-alt me-1"></i> Pembayaran & Tunggakan Santri
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link bend-tab-btn" id="tab-tagihan-btn" data-bs-toggle="pill" data-bs-target="#tab-tagihan" type="button" role="tab">
+                <i class="fas fa-file-invoice-dollar me-1"></i> Buat & Kelola Tagihan
+            </button>
+        </li>
+    </ul>
 
-            <div class="pembayaran-card">
-                <div class="pembayaran-card-header">Statistik Pembayaran</div>
-                <div class="card-body p-3" id="statistikContent">
-                    <p class="text-center text-muted">Memuat data...</p>
+    <div class="tab-content">
+        <!-- TAB 1: PEMBAYARAN & TUNGGAKAN -->
+        <div class="tab-pane fade show active" id="tab-bayar" role="tabpanel">
+            <div class="row">
+                <div class="col-lg-4">
+                    <div class="pembayaran-card">
+                        <div class="pembayaran-card-header d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-filter me-1 text-primary"></i> Filter Santri</span>
+                            <button class="btn btn-link btn-sm p-0 text-decoration-none" onclick="resetFilterBendahara()">Reset</button>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="mb-2">
+                                <label class="form-label small fw-bold mb-1">Cari Nama / NIS</label>
+                                <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Ketik nama atau NIS santri...">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-bold mb-1">Status Santri (Database Utama)</label>
+                                <select id="statusSantriFilter" class="form-select form-select-sm">
+                                    <option value="AKTIF" selected>Santri Aktif</option>
+                                    <option value="NONAKTIF">Nonaktif / Lulus / Arsip</option>
+                                    <option value="SEMUA">Semua Santri</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-bold mb-1">Kelas</label>
+                                <select id="kelasFilter" class="form-select form-select-sm">
+                                    <option value="">Semua Kelas</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-bold mb-1">Status Tagihan</label>
+                                <select id="statusTagihanFilter" class="form-select form-select-sm">
+                                    <option value="SEMUA">Semua Status</option>
+                                    <option value="BELUM">Ada Tunggakan</option>
+                                    <option value="LUNAS">Sudah Lunas Semua</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold mb-1">Tahun Ajaran</label>
+                                <select id="taFilter" class="form-select form-select-sm">
+                                    <option value="">Semua Tahun Ajaran</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-outline-success btn-sm w-100 fw-semibold" onclick="exportTunggakanExcel()">
+                                <i class="fas fa-file-excel me-1"></i> Export Excel Rekap Tunggakan
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pembayaran-card">
+                        <div class="pembayaran-card-header"><i class="fas fa-chart-pie me-1 text-success"></i> Ringkasan Pembayaran</div>
+                        <div class="card-body p-3" id="statistikContent">
+                            <p class="text-center text-muted small mb-0">Memuat data...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="pembayaran-card">
+                        <div class="pembayaran-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <span>Daftar Santri</span>
+                                <small class="text-muted fw-normal d-block" style="font-size: 0.74rem;">Tahun ajaran yang sudah lunas / tidak ada tagihan otomatis disembunyikan</small>
+                            </div>
+                            <span id="totalSiswa" class="badge bg-primary rounded-pill px-3 py-2">0 santri</span>
+                        </div>
+                        <div class="card-body p-3">
+                            <div id="loadingBendahara" class="text-center p-5">
+                                <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
+                                <span class="ms-2 text-muted small">Memuat data bendahara terpadu...</span>
+                            </div>
+                            <div id="siswaList" style="display: none;"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-8">
-            <div class="pembayaran-card">
-                <div class="pembayaran-card-header d-flex justify-content-between align-items-center">
-                    <span>Daftar Siswa (Hanya menampilkan tagihan belum lunas)</span>
-                    <span id="totalSiswa" class="badge bg-primary">0 siswa</span>
-                </div>
-                <div class="card-body p-3">
-                    <div id="loadingBendahara" class="text-center p-4">
-                        <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
-                        <span class="ms-2 text-muted small">Sinkronisasi Data...</span>
+        <!-- TAB 2: BUAT & KELOLA TAGIHAN BARU -->
+        <div class="tab-pane fade" id="tab-tagihan" role="tabpanel">
+            <div class="row">
+                <div class="col-lg-5">
+                    <div class="pembayaran-card">
+                        <div class="pembayaran-card-header text-success">
+                            <i class="fas fa-plus-circle me-1"></i> Buat Tagihan Baru
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold mb-1">Tahun Ajaran <span class="text-danger">*</span></label>
+                                <input type="text" id="newTagihanTa" class="form-control form-control-sm" list="bendTaDatalist" placeholder="Contoh: 20262 atau 20271">
+                                <datalist id="bendTaDatalist"></datalist>
+                                <div class="form-text" style="font-size: 0.72rem;">Format 5 digit seperti <b>20262</b> (Semester 2) atau <b>20271</b> (Semester 1).</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold mb-1">Mode Pembuatan</label>
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="modeBuatTagihan" id="modeTunggal" value="TUNGGAL" checked onchange="toggleModeBuatTagihan()">
+                                    <label class="btn btn-outline-primary btn-sm" for="modeTunggal"><i class="fas fa-tag me-1"></i> Tagihan Tunggal</label>
+
+                                    <input type="radio" class="btn-check" name="modeBuatTagihan" id="modeSppBatch" value="SPP_BATCH" onchange="toggleModeBuatTagihan()">
+                                    <label class="btn btn-outline-primary btn-sm" for="modeSppBatch"><i class="fas fa-calendar-alt me-1"></i> SPP Beberapa Bulan</label>
+                                </div>
+                            </div>
+
+                            <!-- FORM TAGIHAN TUNGGAL -->
+                            <div id="boxModeTunggal">
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold mb-1">Nama Tagihan <span class="text-danger">*</span></label>
+                                    <input type="text" id="newTagihanNama" class="form-control form-control-sm" placeholder="Contoh: DAFTAR ULANG atau UJIAN TA. 20271">
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold mb-1">Nominal (Rp) <span class="text-danger">*</span></label>
+                                        <input type="number" id="newTagihanNominal" class="form-control form-control-sm" value="50000" min="0" step="1000">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold mb-1">Kategori</label>
+                                        <select id="newTagihanKategori" class="form-select form-select-sm">
+                                            <option value="SPP / Syahriyah">SPP / Syahriyah</option>
+                                            <option value="Daftar Ulang">Daftar Ulang</option>
+                                            <option value="Ujian">Ujian</option>
+                                            <option value="Iuran / Kegiatan">Iuran / Kegiatan</option>
+                                            <option value="Buku / Seragam">Buku / Seragam</option>
+                                            <option value="Lainnya">Lainnya</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- FORM GENERATE SPP BULANAN -->
+                            <div id="boxModeSppBatch" style="display: none;">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-5">
+                                        <label class="form-label small fw-bold mb-1">Tahun (2 Digit)</label>
+                                        <input type="text" id="sppBatchTahun" class="form-control form-control-sm" value="27" maxlength="4" oninput="updateSppBatchPreview()">
+                                    </div>
+                                    <div class="col-7">
+                                        <label class="form-label small fw-bold mb-1">Nominal / Bulan (Rp)</label>
+                                        <input type="number" id="sppBatchNominal" class="form-control form-control-sm" value="50000" min="0" step="1000" oninput="updateSppBatchPreview()">
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="form-label small fw-bold mb-0">Pilih Bulan SPP</label>
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.7rem;" onclick="pilihPresetBulanSpp('smt1')">Jan–Jun</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.7rem;" onclick="pilihPresetBulanSpp('smt2')">Jul–Des</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.7rem;" onclick="pilihPresetBulanSpp('clear')">Clear</button>
+                                    </div>
+                                </div>
+                                <div class="row g-1 border rounded p-2 bg-light mb-2" id="sppBulanGrid"></div>
+                                <div id="sppBatchPreview" class="small text-muted mb-3"></div>
+                            </div>
+
+                            <hr class="my-2">
+                            <div class="mb-2">
+                                <label class="form-label small fw-bold mb-1">Target Penerima (Hanya Santri Aktif)</label>
+                                <select id="newTagihanTargetMode" class="form-select form-select-sm" onchange="toggleTargetTagihanUI()">
+                                    <option value="SEMUA_AKTIF">Semua Santri Aktif</option>
+                                    <option value="KELAS">Pilih Kelas Tertentu</option>
+                                    <option value="SANTRI">Pilih Santri Tertentu</option>
+                                </select>
+                                <div id="infoJumlahAktifTarget" class="form-text text-success fw-semibold" style="font-size:0.74rem;"></div>
+                            </div>
+
+                            <div id="boxTargetKelas" class="border rounded p-2 bg-light mb-3" style="display:none; max-height: 150px; overflow-y: auto;"></div>
+
+                            <div id="boxTargetSantri" class="border rounded p-2 bg-light mb-3" style="display:none;">
+                                <input type="text" id="searchTargetSantri" class="form-control form-control-sm mb-2" placeholder="Cari nama santri aktif..." oninput="filterTargetSantriCheckboxes()">
+                                <div id="listTargetSantri" style="max-height: 160px; overflow-y: auto;"></div>
+                            </div>
+
+                            <button type="button" class="btn btn-success w-100 fw-bold" onclick="submitBuatTagihanBaru()">
+                                <i class="fas fa-paper-plane me-1"></i> Terbitkan Tagihan Baru
+                            </button>
+                        </div>
                     </div>
-                    <div id="siswaList" style="display: none;"></div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="pembayaran-card">
+                        <div class="pembayaran-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span><i class="fas fa-list-alt me-1 text-primary"></i> Daftar Master Tagihan</span>
+                            <select id="masterTaFilter" class="form-select form-select-sm" style="width: auto; min-width: 150px;" onchange="renderMasterTagihanTable()">
+                                <option value="">Semua Tahun Ajaran</option>
+                            </select>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered table-hover align-middle mb-0" style="font-size: 0.84rem;">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>TA</th>
+                                            <th>Nama Tagihan</th>
+                                            <th class="text-end">Nominal</th>
+                                            <th class="text-center">Progress</th>
+                                            <th class="text-center" style="width: 70px;">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="masterTagihanBody">
+                                        <tr><td colspan="5" class="text-center text-muted py-3">Memuat daftar tagihan...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="adminMigrasiCard" class="pembayaran-card border-warning" style="display: none;">
+                        <div class="card-body p-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                            <div>
+                                <div class="fw-bold small text-dark"><i class="fas fa-database text-warning me-1"></i> Sinkronisasi Awal Spreadsheet Bendahara</div>
+                                <small class="text-muted" style="font-size: 0.74rem;">Menarik ulang 3 sheet lama (INPUT 20262, rekap 20261, rekap 20252) ke spreadsheet utama.</small>
+                            </div>
+                            <button class="btn btn-outline-warning btn-sm text-dark fw-semibold flex-shrink-0" onclick="konfirmasiMigrasiBendahara()">
+                                <i class="fas fa-sync me-1"></i> Migrasi Ulang
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -5488,37 +5715,60 @@ function loadBendaharaPage() {
     <div class="modal fade" id="paymentModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Form Pembayaran</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-cash-register me-2"></i>Catat Pembayaran</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Nama Santri</label>
-                        <input type="text" id="modalNama" class="form-control bg-light" readonly>
+                    <input type="hidden" id="modalNis">
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold mb-1">Santri</label>
+                        <input type="text" id="modalNama" class="form-control form-control-sm bg-light fw-semibold" readonly>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Jenis Tagihan</label>
-                        <select id="modalTipeTagihan" class="form-select" onchange="updateBulanOptions()">
-                            <option value="20262">Tagihan 20262</option>
-                            <option value="20261">Tagihan 20261</option>
-                            <option value="20252">Tagihan 20252</option>
-                        </select>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold mb-1">Tahun Ajaran</label>
+                        <select id="modalTipeTagihan" class="form-select form-select-sm" onchange="updateBulanOptions()"></select>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Item Pembayaran (Pilih tagihan yang akan dibayar)</label>
-                        <div id="modalBulanContainer" class="border rounded p-2" style="max-height: 150px; overflow-y: auto; background-color: #f8f9fa;">
-                            <!-- Checkboxes diisi dinamis via JS -->
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-bold mb-0">Item Tagihan Belum Lunas</label>
+                            <div class="form-check form-check-inline mb-0 small">
+                                <input class="form-check-input" type="checkbox" id="checkAllBayar" onchange="toggleAllBayarCheckboxes(this)">
+                                <label class="form-check-label text-primary fw-semibold" for="checkAllBayar">Pilih Semua</label>
+                            </div>
                         </div>
+                        <div id="modalBulanContainer" class="border rounded p-2" style="max-height: 200px; overflow-y: auto; background-color: #f8f9fa;"></div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Tanggal Bayar</label>
-                        <input type="date" id="modalTanggal" class="form-control">
+                    <div class="alert alert-light border py-2 px-3 mb-2 d-flex justify-content-between align-items-center">
+                        <span class="small fw-semibold text-muted">Total Dipilih:</span>
+                        <span id="modalTotalBayar" class="fw-bold text-success fs-6">Rp 0</span>
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label small fw-bold mb-1">Tanggal Bayar</label>
+                        <input type="date" id="modalTanggal" class="form-control form-control-sm">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="button" class="btn btn-primary" onclick="simpanDataPembayaran()">Simpan Pembayaran</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" id="btnSimpanBayar" class="btn btn-primary btn-sm px-3 fw-semibold" onclick="simpanDataPembayaran()">
+                        <i class="fas fa-check me-1"></i> Simpan Pembayaran
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KELOLA STATUS (LUNAS / BELUM / BEBAS) -->
+    <div class="modal fade" id="kelolaStatusModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-sliders-h me-2 text-primary"></i>Kelola Status Tagihan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="kelolaStatusBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
                 </div>
             </div>
         </div>
@@ -5529,12 +5779,12 @@ function loadBendaharaPage() {
       <div class="modal-dialog modal-lg">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title">Preview Struk</h5>
+            <h5 class="modal-title">Preview Struk Pembayaran</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body" id="strukPreview"></div>
           <div class="modal-footer">
-            <button class="btn btn-primary" onclick="cetakArea('strukPreview')">Cetak</button>
+            <button class="btn btn-primary btn-sm" onclick="cetakArea('strukPreview')"><i class="fas fa-print me-1"></i> Cetak</button>
           </div>
         </div>
       </div>
@@ -5545,507 +5795,1338 @@ function loadBendaharaPage() {
       <div class="modal-dialog modal-lg">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title">Preview Status</h5>
+            <h5 class="modal-title">Preview Status Pembayaran</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body" id="statusPreview"></div>
           <div class="modal-footer">
-            <button class="btn btn-primary" onclick="cetakArea('statusPreview')">Cetak</button>
+            <button class="btn btn-primary btn-sm" onclick="cetakArea('statusPreview')"><i class="fas fa-print me-1"></i> Cetak</button>
           </div>
         </div>
       </div>
     </div>
   `;
 
-  // Attach event listeners after rendering HTML
   setTimeout(() => {
     document.getElementById('searchInput').addEventListener('input', cariSiswa);
+    document.getElementById('statusSantriFilter').addEventListener('change', () => {
+      isiFilterKelas();
+      cariSiswa();
+    });
     document.getElementById('kelasFilter').addEventListener('change', cariSiswa);
-    
-    // Inisialisasi variabel global
+    document.getElementById('statusTagihanFilter').addEventListener('change', cariSiswa);
+    document.getElementById('taFilter').addEventListener('change', cariSiswa);
+
     window.semuaData = [];
     window.dataAsli = [];
-    window.dynamicOpts20262 = [];
-    window.dynamicOpts20261 = [];
-    window.dynamicOpts20252 = [];
-    
-    // Panggil loadData
+    window.bendFilteredData = [];
+    window.bendMasterTagihan = [];
+    window.bendTaList = [];
+    window.bendHeadersByTa = {};
+
+    const role = (window.currentUser && window.currentUser.role) || '';
+    const migCard = document.getElementById('adminMigrasiCard');
+    if (migCard && (role === 'admin' || role === 'super_admin')) {
+      migCard.style.display = 'block';
+    }
+
+    initSppBulanGrid();
     loadData();
-  }, 100);
+  }, 60);
 }
 
-// ----------------------------------------------------
-// FUNGSI JAVASCRIPT BAWAAN APLIKASI PEMBAYARAN PENGGUNA
-// ----------------------------------------------------
+// ===== HELPERS BENDAHARA =====
+
+function bendEsc_(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function bendRp_(num) {
+  const n = Number(num) || 0;
+  return 'Rp ' + n.toLocaleString('id-ID');
+}
+
+function bendFormatDateID_(val) {
+  if (!val) return '-';
+  const s = String(val).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? s : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function bendGetTaMap_(siswa) {
+  if (siswa && siswa.tagihanByTa && Object.keys(siswa.tagihanByTa).length > 0) {
+    return siswa.tagihanByTa;
+  }
+  const fallback = {};
+  if (siswa && siswa.tagihan20262 && Object.keys(siswa.tagihan20262).length) fallback['20262'] = siswa.tagihan20262;
+  if (siswa && siswa.tagihan20261 && Object.keys(siswa.tagihan20261).length) fallback['20261'] = siswa.tagihan20261;
+  if (siswa && siswa.tagihan20252 && Object.keys(siswa.tagihan20252).length) fallback['20252'] = siswa.tagihan20252;
+  return fallback;
+}
+
+function bendIsLunas_(st) {
+  return String(st || '').trim().toUpperCase() === 'LUNAS';
+}
+
+function bendIsBebas_(st) {
+  const s = String(st || '').trim().toUpperCase();
+  return s === 'BEBAS' || s === 'MUTASI' || s === 'KERINGANAN';
+}
+
+function bendIsSelesai_(st) {
+  return bendIsLunas_(st) || bendIsBebas_(st);
+}
+
+function bendSwitchTab(which) {
+  const btn = document.getElementById(which === 'tagihan' ? 'tab-tagihan-btn' : 'tab-bayar-btn');
+  if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+}
+
+function bendFindSiswa_(nis) {
+  const key = String(nis || '');
+  return (window.dataAsli || []).find(s => String(s.nis) === key) || null;
+}
+
+function bendActorName_() {
+  if (window.currentUser) {
+    return window.currentUser.nama || window.currentUser.username || 'Bendahara';
+  }
+  return 'Bendahara';
+}
+
+// ===== LOAD & PROSES DATA =====
 
 function loadData() {
-    document.getElementById('loadingBendahara').style.display = 'block';
-    document.getElementById('siswaList').style.display = 'none';
-    
-    google.script.run
-        .withSuccessHandler(res => {
-            if(res.error) {
-                Swal.fire({ icon: 'error', title: 'Error Sheet', text: res.error });
-                document.getElementById('loadingBendahara').style.display = 'none';
-                return;
-            }
-            window.dynamicOpts20262 = res.headers20262 || [];
-            window.dynamicOpts20261 = res.headers20261 || [];
-            window.dynamicOpts20252 = res.headers20252 || [];
-            prosesData(res.students);
-        })
-        .withFailureHandler(err => {
-            Swal.fire({ icon: 'error', title: 'Error Server', text: err.toString() });
-            document.getElementById('loadingBendahara').style.display = 'none';
-        })
-        .getPaymentStatus();
+  const loadingEl = document.getElementById('loadingBendahara');
+  const listEl = document.getElementById('siswaList');
+  if (loadingEl) loadingEl.style.display = 'block';
+  if (listEl) listEl.style.display = 'none';
+
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || res.error) {
+        Swal.fire({ icon: 'error', title: 'Error Data Bendahara', text: (res && res.error) || 'Gagal memuat data.' });
+        if (loadingEl) loadingEl.style.display = 'none';
+        return;
+      }
+      window.bendMasterTagihan = res.masterTagihan || [];
+      window.bendHeadersByTa = res.headersByTa || {};
+      window.bendTaList = (res.tahunAjaranList && res.tahunAjaranList.length)
+        ? res.tahunAjaranList
+        : Object.keys(window.bendHeadersByTa).sort((a, b) => b.localeCompare(a));
+
+      prosesData(res.students || []);
+    })
+    .withFailureHandler(err => {
+      Swal.fire({ icon: 'error', title: 'Error Server', text: err.toString() });
+      if (loadingEl) loadingEl.style.display = 'none';
+    })
+    .getPaymentStatus();
 }
 
 function prosesData(data) {
-    window.semuaData = data;
-    window.dataAsli = [...data];
-    document.getElementById('loadingBendahara').style.display = 'none';
-    document.getElementById('siswaList').style.display = 'block';
-    isiFilterKelas();
-    tampilkanSiswa(data);
-    hitungStatistik(data);
+  window.semuaData = data;
+  window.dataAsli = [...data];
+
+  const loadingEl = document.getElementById('loadingBendahara');
+  const listEl = document.getElementById('siswaList');
+  if (loadingEl) loadingEl.style.display = 'none';
+  if (listEl) listEl.style.display = 'block';
+
+  isiFilterTahunAjaran();
+  isiFilterKelas();
+  populateFormBuatTagihanDefaults();
+  renderMasterTagihanTable();
+  cariSiswa();
 }
 
-function updateBulanOptions() {
-    const tipe = document.getElementById('modalTipeTagihan').value;
-    const container = document.getElementById('modalBulanContainer');
-    const namaSiswa = document.getElementById('modalNama').value;
-    
-    // Ambil data siswa
-    const siswa = window.dataAsli ? window.dataAsli.find(s => s.nama === namaSiswa) : null;
-    let tagihanSiswa = {};
-    if (siswa) {
-        if (tipe === '20262') tagihanSiswa = siswa.tagihan20262 || {};
-        else if (tipe === '20261') tagihanSiswa = siswa.tagihan20261 || {};
-        else if (tipe === '20252') tagihanSiswa = siswa.tagihan20252 || {};
+function isiFilterTahunAjaran() {
+  const taFilter = document.getElementById('taFilter');
+  const masterTaFilter = document.getElementById('masterTaFilter');
+  const datalist = document.getElementById('bendTaDatalist');
+
+  const prevTa = taFilter ? taFilter.value : '';
+  const prevMasterTa = masterTaFilter ? masterTaFilter.value : '';
+
+  const opts = '<option value="">Semua Tahun Ajaran</option>' +
+    window.bendTaList.map(ta => `<option value="${bendEsc_(ta)}">TA ${bendEsc_(ta)}</option>`).join('');
+
+  if (taFilter) {
+    taFilter.innerHTML = opts;
+    if (prevTa && window.bendTaList.includes(prevTa)) taFilter.value = prevTa;
+  }
+  if (masterTaFilter) {
+    masterTaFilter.innerHTML = opts;
+    if (prevMasterTa && window.bendTaList.includes(prevMasterTa)) masterTaFilter.value = prevMasterTa;
+  }
+  if (datalist) {
+    const suggestions = new Set(window.bendTaList);
+    if (window.bendTaList.length > 0) {
+      const latest = window.bendTaList[0];
+      const yr = parseInt(latest.slice(0, 4), 10);
+      const smt = latest.slice(4);
+      if (!isNaN(yr)) {
+        suggestions.add(smt === '1' ? `${yr}2` : `${yr + 1}1`);
+      }
     }
-    
-    container.innerHTML = '';
-    const targetOpts = tipe === '20262' ? window.dynamicOpts20262 : (tipe === '20261' ? window.dynamicOpts20261 : window.dynamicOpts20252);
-    
-    let adaYangBelumLunas = false;
-    
-    targetOpts.forEach((opt, index) => {
-        // Jika statusnya LUNAS, jangan tampilkan di pilihan form pembayaran
-        const statusOpt = tagihanSiswa[opt] ? tagihanSiswa[opt].status : '';
-        if ((statusOpt || '').toString().trim().toUpperCase() === 'LUNAS') return;
-        
-        adaYangBelumLunas = true;
-        container.innerHTML += `
-        <div class="form-check">
-            <input class="form-check-input checkbox-bulan" type="checkbox" value="${opt}" id="checkBulan${index}">
-            <label class="form-check-label" for="checkBulan${index}">${opt}</label>
-        </div>`;
-    });
-    
-    if (!adaYangBelumLunas) {
-        container.innerHTML = '<div class="text-success p-2 small fw-bold"><i class="fas fa-check-circle"></i> Semua tagihan untuk tipe ini sudah lunas.</div>';
-    }
-}
-
-function bukaModal(button) {
-    document.getElementById('modalNama').value = decodeURIComponent(button.getAttribute('data-nama'));
-    document.getElementById('modalTanggal').value = new Date().toISOString().split('T')[0];
-    updateBulanOptions();
-    new bootstrap.Modal(document.getElementById('paymentModal')).show();
-}
-
-function simpanDataPembayaran() {
-    const nama = document.getElementById('modalNama').value;
-    const tipeTagihan = document.getElementById('modalTipeTagihan').value;
-    const tanggal = document.getElementById('modalTanggal').value;
-    
-    // Ambil array dari checkbox yang dicentang
-    const checkboxes = document.querySelectorAll('.checkbox-bulan:checked');
-    const bulanArray = Array.from(checkboxes).map(cb => cb.value);
-
-    if (!tanggal) {
-        Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih tanggal pembayaran!' });
-        return;
-    }
-    
-    if (bulanArray.length === 0) {
-        Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih minimal satu item tagihan!' });
-        return;
-    }
-
-    Swal.fire({
-        title: 'Menyimpan...',
-        text: `Mencatat pembayaran ${nama} untuk ${bulanArray.length} tagihan`,
-        allowOutsideClick: false,
-        didOpen: () => Swal.showLoading()
-    });
-
-    google.script.run
-        .withSuccessHandler(res => {
-            if (res.success) {
-                Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message, timer: 1500, showConfirmButton: false });
-                bootstrap.Modal.getInstance(document.getElementById('paymentModal')).hide();
-                loadData(); // refresh data
-            } else {
-                Swal.fire({ icon: 'error', title: 'Gagal', text: res.message });
-            }
-        })
-        .withFailureHandler(err => Swal.fire({ icon: 'error', title: 'Error', text: err.toString() }))
-        .updatePayment(nama, tipeTagihan, bulanArray, tanggal);
+    datalist.innerHTML = Array.from(suggestions).map(t => `<option value="${bendEsc_(t)}">`).join('');
+  }
 }
 
 function isiFilterKelas() {
-    const kelasSet = new Set(window.dataAsli.map(s => s.kelas).filter(k => k));
-    const filter = document.getElementById('kelasFilter');
-    filter.innerHTML = '<option value="">Semua Kelas</option>';
-    Array.from(kelasSet).sort().forEach(k => filter.innerHTML += `<option value="${k}">${k}</option>`);
+  const statusMode = (document.getElementById('statusSantriFilter') || {}).value || 'AKTIF';
+  const prevKelas = (document.getElementById('kelasFilter') || {}).value || '';
+
+  const subset = window.dataAsli.filter(s => {
+    if (statusMode === 'AKTIF') return s.isAktif !== false;
+    if (statusMode === 'NONAKTIF') return s.isAktif === false;
+    return true;
+  });
+
+  const kelasSet = new Set(subset.map(s => s.kelas).filter(k => k && k !== '-'));
+  const filter = document.getElementById('kelasFilter');
+  if (!filter) return;
+  filter.innerHTML = '<option value="">Semua Kelas</option>';
+  Array.from(kelasSet).sort().forEach(k => {
+    filter.innerHTML += `<option value="${bendEsc_(k)}">${bendEsc_(k)}</option>`;
+  });
+  if (prevKelas && kelasSet.has(prevKelas)) filter.value = prevKelas;
 }
 
-function tampilkanSiswa(data) {
-    const container = document.getElementById('siswaList');
-    let html = '';
-    data.forEach(siswa => {
-        const p20262 = Object.values(siswa.tagihan20262 || {});
-        const p20261 = Object.values(siswa.tagihan20261 || {});
-        const p20252 = Object.values(siswa.tagihan20252 || {});
-        const allP = [...p20262, ...p20261, ...p20252];
-        
-        const lunasCount = allP.filter(p => (p.status || '').toString().trim().toUpperCase() === 'LUNAS').length;
-        const totalBulan = allP.length;
-        const progress = totalBulan > 0 ? Math.round((lunasCount / totalBulan) * 100) : 0;
-        
-        let html20262 = Object.keys(siswa.tagihan20262 || {})
-          .filter(bulan => (siswa.tagihan20262[bulan].status || '').toString().trim().toUpperCase() !== 'LUNAS')
-          .map(bulan => {
-            const p = siswa.tagihan20262[bulan];
-            return `
-            <div class="col-6 col-md-4 mb-2">
-                <div class="bulan-item ${(p.status || '').toString().trim().toUpperCase() === 'LUNAS' ? 'bulan-lunas' : 'bulan-belum'}">
-                    <div style="font-size: 0.75rem; font-weight: bold; line-height: 1.2;">${bulan}</div>
-                    <span class="${(p.status || '').toString().trim().toUpperCase() === 'LUNAS' ? 'status-lunas' : 'status-belum'}">${p.status || 'BELUM'}</span>
-                    ${p.tanggal ? `<div style="font-size: 0.65rem; color: #666; margin-top: 3px;">${new Date(p.tanggal).toLocaleDateString('id-ID')}</div>` : ''}
-                </div>
-            </div>`;
-        }).join('');
+function resetFilterBendahara() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('statusSantriFilter').value = 'AKTIF';
+  isiFilterKelas();
+  document.getElementById('kelasFilter').value = '';
+  document.getElementById('statusTagihanFilter').value = 'SEMUA';
+  document.getElementById('taFilter').value = '';
+  cariSiswa();
+}
 
-        let html20261 = Object.keys(siswa.tagihan20261 || {})
-          .filter(bulan => (siswa.tagihan20261[bulan].status || '').toString().trim().toUpperCase() !== 'LUNAS')
-          .map(bulan => {
-            const p = siswa.tagihan20261[bulan];
-            return `
-            <div class="col-6 col-md-4 mb-2">
-                <div class="bulan-item ${(p.status || '').toString().trim().toUpperCase() === 'LUNAS' ? 'bulan-lunas' : 'bulan-belum'}">
-                    <div style="font-size: 0.75rem; font-weight: bold; line-height: 1.2;">${bulan}</div>
-                    <span class="${(p.status || '').toString().trim().toUpperCase() === 'LUNAS' ? 'status-lunas' : 'status-belum'}">${p.status || 'BELUM'}</span>
-                    ${p.tanggal ? `<div style="font-size: 0.65rem; color: #666; margin-top: 3px;">${new Date(p.tanggal).toLocaleDateString('id-ID')}</div>` : ''}
-                </div>
-            </div>`;
-        }).join('');
-        let html20252 = Object.keys(siswa.tagihan20252 || {})
-          .filter(bulan => (siswa.tagihan20252[bulan].status || '').toString().trim().toUpperCase() !== 'LUNAS')
-          .map(bulan => {
-            const p = siswa.tagihan20252[bulan];
-            return `
-            <div class="col-6 col-md-4 mb-2">
-                <div class="bulan-item ${(p.status || '').toString().trim().toUpperCase() === 'LUNAS' ? 'bulan-lunas' : 'bulan-belum'}">
-                    <div style="font-size: 0.75rem; font-weight: bold; line-height: 1.2;">${bulan}</div>
-                    <span class="${(p.status || '').toString().trim().toUpperCase() === 'LUNAS' ? 'status-lunas' : 'status-belum'}">${p.status || 'BELUM'}</span>
-                    ${p.tanggal ? `<div style="font-size: 0.65rem; color: #666; margin-top: 3px;">${new Date(p.tanggal).toLocaleDateString('id-ID')}</div>` : ''}
-                </div>
-            </div>`;
-        }).join('');
+function getStudentSummaryForTa_(siswa, selectedTa) {
+  const taMap = bendGetTaMap_(siswa);
+  const taKeys = selectedTa
+    ? (taMap[selectedTa] ? [selectedTa] : [])
+    : Object.keys(taMap).sort((a, b) => b.localeCompare(a));
 
-        html += `
-        <div class="card mb-3 border-start border-4 border-primary pembayaran-card">
-            <div class="card-body p-3">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <h5 class="mb-1">${siswa.nama}</h5>
-                        <p class="small text-muted mb-2">Kelas: ${siswa.kelas || '-'} | No: ${siswa.no || '-'}</p>
-                        <div class="progress mb-1" style="height: 8px; width: 200px;"><div class="progress-bar bg-success" style="width: ${progress}%"></div></div>
-                        <small class="text-muted">${lunasCount} Pembayaran Lunas (${progress}%)</small>
-                    </div>
-                    <div class="btn-group">
-                        <button class="btn btn-sm btn-primary" onclick="bukaModal(this)" data-nama="${encodeURIComponent(siswa.nama)}">Bayar</button>
-                        <button class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">Cetak</button>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="#" onclick="bukaPreviewStruk('${encodeURIComponent(siswa.nama).replace(/'/g, "%27")}', event)">Preview Struk</a></li>
-                            <li><a class="dropdown-item" href="#" onclick="bukaPreviewStatus('${encodeURIComponent(siswa.nama).replace(/'/g, "%27")}', event)">Preview Status</a></li>
-                        </ul>
-                    </div>
-                </div>
-                
-                <div class="mt-4">
-                    <h6 class="border-bottom pb-2">Tagihan 20262</h6>
-                    <div class="row mt-2">${html20262 || '<div class="col"><p class="small text-muted">Tidak ada data</p></div>'}</div>
-                </div>
-                
-                <div class="mt-3">
-                    <h6 class="border-bottom pb-2">Tagihan 20261</h6>
-                    <div class="row mt-2">${html20261 || '<div class="col"><p class="small text-muted">Tidak ada data</p></div>'}</div>
-                </div>
-                <div class="mt-3">
-                    <h6 class="border-bottom pb-2">Tagihan 20252</h6>
-                    <div class="row mt-2">${html20252 || '<div class="col"><p class="small text-muted">Tidak ada data</p></div>'}</div>
-                </div>
-            </div>
-        </div>`;
+  let totalItems = 0;
+  let lunasCount = 0;
+  let bebasCount = 0;
+  let belumCount = 0;
+  let totalTunggakan = 0;
+  let totalTerbayar = 0;
+  const unpaidByTa = [];
+
+  taKeys.forEach(ta => {
+    const itemsObj = taMap[ta] || {};
+    const names = Object.keys(itemsObj);
+    const unpaidList = [];
+
+    names.forEach(namaTag => {
+      const p = itemsObj[namaTag];
+      if (!p) return;
+      totalItems++;
+      const nom = Number(p.nominal) || 0;
+      if (bendIsLunas_(p.status)) {
+        lunasCount++;
+        totalTerbayar += nom;
+      } else if (bendIsBebas_(p.status)) {
+        bebasCount++;
+      } else {
+        belumCount++;
+        totalTunggakan += nom;
+        unpaidList.push({ nama: namaTag, data: p });
+      }
     });
-    container.innerHTML = html || '<div class="alert alert-info text-center">Data tidak ditemukan.</div>';
-    document.getElementById('totalSiswa').textContent = `${data.length} siswa`;
+
+    if (unpaidList.length > 0) {
+      unpaidByTa.push({ ta: ta, items: unpaidList });
+    }
+  });
+
+  const wajibCount = totalItems - bebasCount;
+  const progress = wajibCount > 0 ? Math.round((lunasCount / wajibCount) * 100) : (totalItems > 0 ? 100 : 0);
+
+  return {
+    totalItems,
+    wajibCount,
+    lunasCount,
+    bebasCount,
+    belumCount,
+    totalTunggakan,
+    totalTerbayar,
+    progress,
+    unpaidByTa
+  };
 }
 
 function cariSiswa() {
-    const s = document.getElementById('searchInput').value.toLowerCase();
-    const k = document.getElementById('kelasFilter').value;
-    const filtered = window.dataAsli.filter(siswa => (siswa.nama.toLowerCase().includes(s)) && (!k || siswa.kelas === k));
-    tampilkanSiswa(filtered);
-    hitungStatistik(filtered);
+  const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+  const statusSantri = document.getElementById('statusSantriFilter').value;
+  const kelas = document.getElementById('kelasFilter').value;
+  const statusTagihan = document.getElementById('statusTagihanFilter').value;
+  const selectedTa = document.getElementById('taFilter').value;
+
+  const filtered = window.dataAsli.filter(siswa => {
+    if (statusSantri === 'AKTIF' && siswa.isAktif === false) return false;
+    if (statusSantri === 'NONAKTIF' && siswa.isAktif !== false) return false;
+    if (kelas && siswa.kelas !== kelas) return false;
+    if (q) {
+      const matchNama = String(siswa.nama || '').toLowerCase().includes(q);
+      const matchNis = String(siswa.nis || '').toLowerCase().includes(q);
+      if (!matchNama && !matchNis) return false;
+    }
+
+    const sum = getStudentSummaryForTa_(siswa, selectedTa);
+    if (statusTagihan === 'BELUM' && sum.belumCount === 0) return false;
+    if (statusTagihan === 'LUNAS' && (sum.belumCount > 0 || sum.totalItems === 0)) return false;
+
+    return true;
+  });
+
+  window.bendFilteredData = filtered;
+  tampilkanSiswa(filtered, selectedTa);
+  hitungStatistik(filtered, selectedTa);
 }
 
-function hitungStatistik(data) {
-    let total = 0, lunas = 0;
-    data.forEach(s => {
-        const p20262 = Object.values(s.tagihan20262 || {});
-        const p20261 = Object.values(s.tagihan20261 || {});
-        const p20252 = Object.values(s.tagihan20252 || {});
-        const allP = [...p20262, ...p20261, ...p20252];
-        
-        total += allP.length;
-        lunas += allP.filter(x => (x.status || '').toString().trim().toUpperCase() === 'LUNAS').length;
-    });
-    const persen = total > 0 ? Math.round((lunas/total)*100) : 0;
-    document.getElementById('statistikContent').innerHTML = `
-        <div class="text-center">
-            <h3 class="text-primary mb-0">${persen}%</h3>
-            <small class="text-muted">Total Kelunasan</small>
-            <hr>
-            <div class="d-flex justify-content-between small">
-                <span>Lunas: <b>${lunas}</b></span>
-                <span>Total: <b>${total}</b></span>
-            </div>
-        </div>`;
-}
+function tampilkanSiswa(data, selectedTa) {
+  const container = document.getElementById('siswaList');
+  if (!container) return;
 
-function bukaPreviewStruk(namaEncoded, event) {
-    event.preventDefault();
-    const siswa = window.semuaData.find(s => s.nama === decodeURIComponent(namaEncoded));
-    
-    const formatRincian = (tagihan, judul) => {
-        const lunasItems = Object.keys(tagihan || {}).filter(b => (tagihan[b].status || '').toString().trim().toUpperCase() === 'LUNAS');
-        if (lunasItems.length === 0) return '';
-        return `
-            <h6 class="mt-2 mb-1 border-bottom border-dark border-1">${judul}</h6>
-            ${lunasItems.map(b => `<div class="d-flex justify-content-between small"><span>${b}</span><span>${new Date(tagihan[b].tanggal).toLocaleDateString('id-ID')}</span></div>`).join('')}
-        `;
-    };
+  if (!data || data.length === 0) {
+    container.innerHTML = '<div class="alert alert-light border text-center text-muted py-4 mb-0"><i class="fas fa-search me-2"></i>Tidak ada santri yang sesuai dengan filter.</div>';
+    document.getElementById('totalSiswa').textContent = '0 santri';
+    return;
+  }
 
-    document.getElementById('strukPreview').innerHTML = `
-    <div class="preview-card" id="strukPrintArea">
-        <div class="preview-header">
-            <img src="https://i.ibb.co.com/5hcK4HTq/Logo-TPQ-Bilqolam-Al-Mabrur-versi-enteng-e-2.png" style="width: 60px; margin-bottom:10px;">
-            <h5 class="mb-0">TPQ AL MABRUR</h5>
-            <small>Puri Ronggowuni, Singosari</small>
+  let html = '';
+  data.forEach(siswa => {
+    const sum = getStudentSummaryForTa_(siswa, selectedTa);
+    const nisEsc = bendEsc_(siswa.nis);
+    const nisAttr = encodeURIComponent(siswa.nis);
+    const borderClass = sum.belumCount > 0 ? 'border-danger' : 'border-success';
+    const statusBadge = siswa.isAktif !== false
+      ? '<span class="badge bg-success-subtle text-success border border-success-subtle ms-1" style="font-size:0.68rem;">Aktif</span>'
+      : `<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle ms-1" style="font-size:0.68rem;">${bendEsc_(siswa.statusSantri || 'Nonaktif')}</span>`;
+
+    // HANYA tampilkan Tahun Ajaran yang masih memiliki tagihan BELUM LUNAS
+    let taSectionsHtml = '';
+    if (sum.unpaidByTa.length > 0) {
+      taSectionsHtml = sum.unpaidByTa.map(grp => `
+        <div class="mt-2 pt-1">
+          <div class="ta-section-title d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-calendar-alt text-danger me-1"></i> Tagihan TA ${bendEsc_(grp.ta)}</span>
+            <span class="badge bg-danger-subtle text-danger">${grp.items.length} belum lunas</span>
+          </div>
+          <div class="row g-2">
+            ${grp.items.map(it => `
+              <div class="col-6 col-md-4">
+                <div class="bulan-item bulan-belum">
+                  <div style="font-size: 0.75rem; font-weight: 700; line-height: 1.25;">${bendEsc_(it.nama)}</div>
+                  <div class="d-flex justify-content-between align-items-center mt-1">
+                    <span class="status-belum">${bendEsc_(it.data.status || 'BELUM')}</span>
+                    <span class="small fw-semibold text-danger" style="font-size:0.72rem;">${bendRp_(it.data.nominal)}</span>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
         </div>
-        <div class="mb-2"><b>Nama:</b> ${siswa.nama}</div>
-        <div class="mb-2"><b>Kelas:</b> ${siswa.kelas}</div>
-        <hr>
-        <div class="text-center font-weight-bold mb-2">BUKTI PEMBAYARAN</div>
-        ${formatRincian(siswa.tagihan20262, 'Tagihan 20262')}
-        ${formatRincian(siswa.tagihan20261, 'Tagihan 20261')}
-        ${formatRincian(siswa.tagihan20252, 'Tagihan 20252')}
-    </div>`;
-    new bootstrap.Modal(document.getElementById('strukModal')).show();
+      `).join('');
+    } else if (sum.totalItems > 0) {
+      taSectionsHtml = `
+        <div class="mt-2 py-2 px-3 rounded bg-success-subtle text-success small fw-semibold d-flex align-items-center justify-content-between">
+          <span><i class="fas fa-check-circle me-1"></i> Semua tagihan sudah LUNAS / SELESAI</span>
+          <span>${sum.lunasCount} lunas${sum.bebasCount > 0 ? ` &bull; ${sum.bebasCount} bebas` : ''}</span>
+        </div>`;
+    } else {
+      taSectionsHtml = `<div class="mt-2 small text-muted fst-italic"><i class="fas fa-info-circle me-1"></i>Belum ada tagihan pada periode yang dipilih.</div>`;
+    }
+
+    html += `
+      <div class="card mb-3 border-start border-4 ${borderClass} pembayaran-card">
+        <div class="card-body p-3">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+              <h6 class="mb-1 fw-bold text-dark d-flex align-items-center flex-wrap">
+                <span>${bendEsc_(siswa.nama)}</span>${statusBadge}
+              </h6>
+              <div class="small text-muted mb-2">
+                NIS: <strong class="text-dark">${nisEsc}</strong> &bull; Kelas: <strong class="text-dark">${bendEsc_(siswa.kelas || '-')}</strong>
+              </div>
+              <div class="d-flex align-items-center flex-wrap gap-2">
+                <div class="progress" style="height: 7px; width: 150px;">
+                  <div class="progress-bar ${sum.belumCount === 0 ? 'bg-success' : 'bg-primary'}" style="width: ${sum.progress}%"></div>
+                </div>
+                <small class="text-muted">${sum.lunasCount}/${sum.wajibCount} lunas (${sum.progress}%)</small>
+                ${sum.totalTunggakan > 0 ? `<span class="badge bg-danger rounded-pill">Tunggakan: ${bendRp_(sum.totalTunggakan)}</span>` : ''}
+              </div>
+            </div>
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-primary fw-semibold" ${sum.belumCount === 0 ? 'disabled' : ''} onclick="bukaModalBayar('${nisAttr}')">
+                <i class="fas fa-money-bill-wave me-1"></i> Bayar
+              </button>
+              <button class="btn btn-outline-secondary" title="Lihat & ubah status semua tagihan (Lunas/Belum/Bebas)" onclick="bukaModalKelolaStatus('${nisAttr}')">
+                <i class="fas fa-sliders-h"></i>
+              </button>
+              <button class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">Cetak</button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="#" onclick="bukaPreviewStruk('${nisAttr}', event)"><i class="fas fa-receipt me-2 text-success"></i>Preview Struk</a></li>
+                <li><a class="dropdown-item" href="#" onclick="bukaPreviewStatus('${nisAttr}', event)"><i class="fas fa-list-check me-2 text-primary"></i>Preview Status Lengkap</a></li>
+              </ul>
+            </div>
+          </div>
+          ${taSectionsHtml}
+        </div>
+      </div>`;
+  });
+
+  container.innerHTML = html;
+  document.getElementById('totalSiswa').textContent = `${data.length} santri`;
 }
 
-function bukaPreviewStatus(namaEncoded, event) {
-    event.preventDefault();
-    const siswa = window.semuaData.find(s => s.nama === decodeURIComponent(namaEncoded));
-    
-    const formatBaris = (tagihan, jenis) => {
-        return Object.keys(tagihan || {}).map(b => `<tr><td>[${jenis}] ${b}</td><td>${tagihan[b].status || 'BELUM'}</td><td>${tagihan[b].tanggal ? new Date(tagihan[b].tanggal).toLocaleDateString('id-ID') : '-'}</td></tr>`).join('');
-    };
+function hitungStatistik(data, selectedTa) {
+  let totalWajib = 0, lunas = 0, belum = 0, totalTunggakan = 0, totalTerbayar = 0;
+  let santriLunas = 0, santriMenunggak = 0;
 
-    document.getElementById('statusPreview').innerHTML = `
-    <div class="preview-card" style="max-width:100%" id="statusPrintArea">
-        <h5 class="text-center">STATUS PEMBAYARAN</h5>
-        <p class="text-center mb-3">${siswa.nama} (${siswa.kelas})</p>
-        <table class="status-table">
-            <thead><tr><th>Bulan/Jenis</th><th>Status</th><th>Tanggal</th></tr></thead>
-            <tbody>
-                ${formatBaris(siswa.tagihan20262, '20262')}
-                ${formatBaris(siswa.tagihan20261, '20261')}
-                ${formatBaris(siswa.tagihan20252, '20252')}
-            </tbody>
-        </table>
+  (data || []).forEach(s => {
+    const sum = getStudentSummaryForTa_(s, selectedTa);
+    totalWajib += sum.wajibCount;
+    lunas += sum.lunasCount;
+    belum += sum.belumCount;
+    totalTunggakan += sum.totalTunggakan;
+    totalTerbayar += sum.totalTerbayar;
+    if (sum.belumCount > 0) santriMenunggak++;
+    else if (sum.totalItems > 0) santriLunas++;
+  });
+
+  const persen = totalWajib > 0 ? Math.round((lunas / totalWajib) * 100) : 0;
+  const el = document.getElementById('statistikContent');
+  if (!el) return;
+
+  el.innerHTML = `
+    <div class="text-center mb-3">
+      <h2 class="text-success fw-bold mb-0">${persen}%</h2>
+      <small class="text-muted">Persentase Kelunasan</small>
+      <div class="progress mt-2" style="height: 8px;">
+        <div class="progress-bar bg-success" style="width: ${persen}%"></div>
+      </div>
+    </div>
+    <div class="p-2 rounded bg-danger-subtle text-danger mb-2 d-flex justify-content-between align-items-center small">
+      <span class="fw-semibold">Total Tunggakan</span>
+      <span class="fw-bold">${bendRp_(totalTunggakan)}</span>
+    </div>
+    <div class="p-2 rounded bg-success-subtle text-success mb-3 d-flex justify-content-between align-items-center small">
+      <span class="fw-semibold">Total Terbayar</span>
+      <span class="fw-bold">${bendRp_(totalTerbayar)}</span>
+    </div>
+    <div class="row g-2 text-center small">
+      <div class="col-6">
+        <div class="border rounded p-2 bg-light">
+          <div class="fw-bold text-success fs-6">${santriLunas}</div>
+          <div class="text-muted" style="font-size:0.72rem;">Santri Lunas</div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="border rounded p-2 bg-light">
+          <div class="fw-bold text-danger fs-6">${santriMenunggak}</div>
+          <div class="text-muted" style="font-size:0.72rem;">Ada Tunggakan</div>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex justify-content-between small text-muted mt-2 pt-2 border-top">
+      <span>Item Lunas: <b>${lunas}</b></span>
+      <span>Belum: <b class="text-danger">${belum}</b></span>
     </div>`;
-    new bootstrap.Modal(document.getElementById('statusModal')).show();
+}
+
+// ===== MODAL BAYAR =====
+
+function bukaModalBayar(nisEncoded) {
+  const nis = decodeURIComponent(nisEncoded);
+  const siswa = bendFindSiswa_(nis);
+  if (!siswa) return;
+
+  document.getElementById('modalNis').value = siswa.nis;
+  document.getElementById('modalNama').value = `${siswa.nama} (${siswa.kelas || '-'})`;
+  document.getElementById('modalTanggal').value = new Date().toISOString().split('T')[0];
+
+  const taSelect = document.getElementById('modalTipeTagihan');
+  const sum = getStudentSummaryForTa_(siswa, '');
+  const unpaidTas = sum.unpaidByTa.map(g => g.ta);
+
+  if (unpaidTas.length === 0) {
+    taSelect.innerHTML = '<option value="">Tidak ada tunggakan</option>';
+  } else {
+    taSelect.innerHTML = unpaidTas.map(ta => `<option value="${bendEsc_(ta)}">Tagihan TA ${bendEsc_(ta)}</option>`).join('');
+  }
+
+  const checkAll = document.getElementById('checkAllBayar');
+  if (checkAll) checkAll.checked = false;
+
+  updateBulanOptions();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('paymentModal')).show();
+}
+
+function updateBulanOptions() {
+  const nis = document.getElementById('modalNis').value;
+  const ta = document.getElementById('modalTipeTagihan').value;
+  const container = document.getElementById('modalBulanContainer');
+  const btnSave = document.getElementById('btnSimpanBayar');
+  const siswa = bendFindSiswa_(nis);
+
+  const taMap = bendGetTaMap_(siswa);
+  const tagihanSiswa = (ta && taMap[ta]) ? taMap[ta] : {};
+  const keys = Object.keys(tagihanSiswa);
+
+  container.innerHTML = '';
+  let unpaidCount = 0;
+
+  keys.forEach((opt, index) => {
+    const p = tagihanSiswa[opt];
+    if (!p || bendIsSelesai_(p.status)) return;
+    unpaidCount++;
+    const nom = Number(p.nominal) || 0;
+    container.innerHTML += `
+      <div class="form-check py-1 border-bottom">
+        <input class="form-check-input checkbox-bulan" type="checkbox" value="${bendEsc_(opt)}" data-nominal="${nom}" id="checkBulan${index}" onchange="hitungTotalModalBayar()">
+        <label class="form-check-label d-flex justify-content-between align-items-center w-100 small" for="checkBulan${index}" style="cursor:pointer;">
+          <span>${bendEsc_(opt)}</span>
+          <span class="fw-bold text-danger">${bendRp_(nom)}</span>
+        </label>
+      </div>`;
+  });
+
+  if (unpaidCount === 0) {
+    container.innerHTML = '<div class="text-success p-2 small fw-bold"><i class="fas fa-check-circle me-1"></i>Semua tagihan pada tahun ajaran ini sudah lunas.</div>';
+    if (btnSave) btnSave.disabled = true;
+  } else {
+    if (btnSave) btnSave.disabled = false;
+  }
+  hitungTotalModalBayar();
+}
+
+function toggleAllBayarCheckboxes(el) {
+  document.querySelectorAll('.checkbox-bulan').forEach(cb => { cb.checked = el.checked; });
+  hitungTotalModalBayar();
+}
+
+function hitungTotalModalBayar() {
+  let total = 0;
+  document.querySelectorAll('.checkbox-bulan:checked').forEach(cb => {
+    total += Number(cb.getAttribute('data-nominal')) || 0;
+  });
+  const el = document.getElementById('modalTotalBayar');
+  if (el) el.textContent = bendRp_(total);
+}
+
+function simpanDataPembayaran() {
+  const nis = document.getElementById('modalNis').value;
+  const namaLabel = document.getElementById('modalNama').value;
+  const ta = document.getElementById('modalTipeTagihan').value;
+  const tanggal = document.getElementById('modalTanggal').value;
+  const bulanArray = Array.from(document.querySelectorAll('.checkbox-bulan:checked')).map(cb => cb.value);
+
+  if (!tanggal) {
+    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih tanggal pembayaran!' });
+    return;
+  }
+  if (bulanArray.length === 0) {
+    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih minimal satu item tagihan!' });
+    return;
+  }
+
+  Swal.fire({
+    title: 'Menyimpan...',
+    text: `Mencatat pembayaran ${namaLabel} (${bulanArray.length} item)`,
+    allowOutsideClick: false,
+    didOpen: () => Swal.showLoading()
+  });
+
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res && res.success) {
+        Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message, timer: 1400, showConfirmButton: false });
+        const modal = bootstrap.Modal.getInstance(document.getElementById('paymentModal'));
+        if (modal) modal.hide();
+        loadData();
+      } else {
+        Swal.fire({ icon: 'error', title: 'Gagal', text: (res && res.message) || 'Gagal menyimpan.' });
+      }
+    })
+    .withFailureHandler(err => Swal.fire({ icon: 'error', title: 'Error', text: err.toString() }))
+    .updatePayment(nis, ta, bulanArray, tanggal, 'LUNAS', bendActorName_());
+}
+
+// ===== MODAL KELOLA STATUS (LUNAS / BELUM / BEBAS) =====
+
+function bukaModalKelolaStatus(nisEncoded) {
+  const nis = decodeURIComponent(nisEncoded);
+  const siswa = bendFindSiswa_(nis);
+  if (!siswa) return;
+
+  const taMap = bendGetTaMap_(siswa);
+  const taKeys = Object.keys(taMap).sort((a, b) => b.localeCompare(a));
+
+  let bodyHtml = `
+    <div class="alert alert-light border py-2 px-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <div class="fw-bold">${bendEsc_(siswa.nama)}</div>
+        <small class="text-muted">NIS: ${bendEsc_(siswa.nis)} &bull; Kelas: ${bendEsc_(siswa.kelas || '-')}</small>
+      </div>
+      <small class="text-muted">Ubah status ke <b>LUNAS</b>, <b>BELUM</b>, atau <b>BEBAS</b> (keringanan)</small>
+    </div>`;
+
+  if (taKeys.length === 0) {
+    bodyHtml += '<div class="text-center text-muted py-4">Santri ini belum memiliki catatan tagihan.</div>';
+  } else {
+    taKeys.forEach(ta => {
+      const itemsObj = taMap[ta] || {};
+      const itemNames = Object.keys(itemsObj);
+      if (itemNames.length === 0) return;
+
+      bodyHtml += `
+        <h6 class="fw-bold text-primary border-bottom pb-1 mt-3 mb-2">Tahun Ajaran ${bendEsc_(ta)}</h6>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle mb-2" style="font-size:0.82rem;">
+            <thead class="table-light">
+              <tr>
+                <th>Item Tagihan</th>
+                <th class="text-end" style="width:105px;">Nominal</th>
+                <th class="text-center" style="width:90px;">Status</th>
+                <th class="text-center" style="width:105px;">Tgl Bayar</th>
+                <th class="text-center" style="width:175px;">Ubah Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${itemNames.map(nm => {
+                const p = itemsObj[nm];
+                const st = String(p.status || 'BELUM').toUpperCase();
+                const badgeCls = bendIsLunas_(st) ? 'status-lunas' : (bendIsBebas_(st) ? 'status-bebas' : 'status-belum');
+                const nisArg = encodeURIComponent(siswa.nis);
+                const taArg = encodeURIComponent(ta);
+                const itemArg = encodeURIComponent(nm);
+                return `
+                  <tr>
+                    <td class="fw-semibold">${bendEsc_(nm)}</td>
+                    <td class="text-end">${bendRp_(p.nominal)}</td>
+                    <td class="text-center"><span class="${badgeCls}">${bendEsc_(st)}</span></td>
+                    <td class="text-center small text-muted">${bendFormatDateID_(p.tanggal)}</td>
+                    <td class="text-center">
+                      <div class="btn-group btn-group-sm">
+                        <button class="btn ${bendIsLunas_(st) ? 'btn-success' : 'btn-outline-success'} py-0 px-2" onclick="ubahStatusSatuItem('${nisArg}','${taArg}','${itemArg}','LUNAS')">Lunas</button>
+                        <button class="btn ${(!bendIsLunas_(st) && !bendIsBebas_(st)) ? 'btn-danger' : 'btn-outline-danger'} py-0 px-2" onclick="ubahStatusSatuItem('${nisArg}','${taArg}','${itemArg}','BELUM')">Belum</button>
+                        <button class="btn ${bendIsBebas_(st) ? 'btn-secondary' : 'btn-outline-secondary'} py-0 px-2" onclick="ubahStatusSatuItem('${nisArg}','${taArg}','${itemArg}','BEBAS')">Bebas</button>
+                      </div>
+                    </td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    });
+  }
+
+  document.getElementById('kelolaStatusBody').innerHTML = bodyHtml;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('kelolaStatusModal')).show();
+}
+
+function ubahStatusSatuItem(nisEnc, taEnc, itemEnc, statusBaru) {
+  const nis = decodeURIComponent(nisEnc);
+  const ta = decodeURIComponent(taEnc);
+  const item = decodeURIComponent(itemEnc);
+  const tgl = statusBaru === 'LUNAS' ? new Date().toISOString().split('T')[0] : '';
+
+  Swal.fire({
+    title: 'Memperbarui status...',
+    text: `${item} -> ${statusBaru}`,
+    allowOutsideClick: false,
+    didOpen: () => Swal.showLoading()
+  });
+
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res && res.success) {
+        Swal.fire({ icon: 'success', title: 'Diperbarui', text: res.message, timer: 1100, showConfirmButton: false });
+        // Refresh data lalu perbarui isi modal
+        google.script.run
+          .withSuccessHandler(fresh => {
+            if (fresh && !fresh.error) {
+              window.bendMasterTagihan = fresh.masterTagihan || [];
+              window.bendHeadersByTa = fresh.headersByTa || {};
+              window.bendTaList = fresh.tahunAjaranList || [];
+              prosesData(fresh.students || []);
+              bukaModalKelolaStatus(nisEnc);
+            }
+          })
+          .getPaymentStatus();
+      } else {
+        Swal.fire({ icon: 'error', title: 'Gagal', text: (res && res.message) || 'Gagal memperbarui status.' });
+      }
+    })
+    .withFailureHandler(err => Swal.fire({ icon: 'error', title: 'Error', text: err.toString() }))
+    .updatePayment(nis, ta, [item], tgl, statusBaru, bendActorName_());
+}
+
+// ===== TAB 2: BUAT & KELOLA TAGIHAN BARU =====
+
+const BEND_BULAN_LIST_ = [
+  'JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI',
+  'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'
+];
+
+function initSppBulanGrid() {
+  const grid = document.getElementById('sppBulanGrid');
+  if (!grid) return;
+  grid.innerHTML = BEND_BULAN_LIST_.map((bln, i) => `
+    <div class="col-6">
+      <div class="form-check form-check-sm">
+        <input class="form-check-input cb-spp-bulan" type="checkbox" value="${bln}" id="sppBln${i}" onchange="updateSppBatchPreview()">
+        <label class="form-check-label small" for="sppBln${i}">${bln}</label>
+      </div>
+    </div>`).join('');
+  updateSppBatchPreview();
+}
+
+function pilihPresetBulanSpp(preset) {
+  document.querySelectorAll('.cb-spp-bulan').forEach((cb, idx) => {
+    if (preset === 'smt1') cb.checked = idx >= 0 && idx <= 5;
+    else if (preset === 'smt2') cb.checked = idx >= 6 && idx <= 11;
+    else cb.checked = false;
+  });
+  updateSppBatchPreview();
+}
+
+function toggleModeBuatTagihan() {
+  const isBatch = document.getElementById('modeSppBatch').checked;
+  document.getElementById('boxModeTunggal').style.display = isBatch ? 'none' : 'block';
+  document.getElementById('boxModeSppBatch').style.display = isBatch ? 'block' : 'none';
+  if (isBatch) updateSppBatchPreview();
+}
+
+function buildSppBatchItems_() {
+  const yr = (document.getElementById('sppBatchTahun').value || '').trim();
+  const nom = Number(document.getElementById('sppBatchNominal').value) || 0;
+  const nomFmt = nom > 0 ? ' - RP. ' + nom.toLocaleString('id-ID') : '';
+  const selected = Array.from(document.querySelectorAll('.cb-spp-bulan:checked')).map(cb => cb.value);
+  return selected.map(bln => ({
+    nama_tagihan: `${bln}${yr ? ' ' + yr : ''}${nomFmt}`,
+    nominal: nom,
+    kategori: 'SPP / Syahriyah'
+  }));
+}
+
+function updateSppBatchPreview() {
+  const el = document.getElementById('sppBatchPreview');
+  if (!el) return;
+  const items = buildSppBatchItems_();
+  if (items.length === 0) {
+    el.innerHTML = '<span class="text-muted">Belum ada bulan dipilih.</span>';
+    return;
+  }
+  el.innerHTML = `<div class="fw-semibold text-primary mb-1">Akan dibuat ${items.length} tagihan:</div>` +
+    items.map(it => `<span class="badge bg-light text-dark border me-1 mb-1">${bendEsc_(it.nama_tagihan)}</span>`).join('');
+}
+
+function populateFormBuatTagihanDefaults() {
+  const taInput = document.getElementById('newTagihanTa');
+  if (taInput && !taInput.value && window.bendTaList.length > 0) {
+    taInput.value = window.bendTaList[0];
+  }
+
+  const aktifList = (window.dataAsli || []).filter(s => s.isAktif !== false);
+  const infoAktif = document.getElementById('infoJumlahAktifTarget');
+  if (infoAktif) {
+    infoAktif.textContent = `Total santri aktif di database utama: ${aktifList.length} santri`;
+  }
+
+  // Isi checkbox kelas
+  const kelasSet = Array.from(new Set(aktifList.map(s => s.kelas).filter(k => k && k !== '-'))).sort();
+  const boxKelas = document.getElementById('boxTargetKelas');
+  if (boxKelas) {
+    boxKelas.innerHTML = kelasSet.map((k, idx) => {
+      const cnt = aktifList.filter(s => s.kelas === k).length;
+      return `
+        <div class="form-check form-check-sm">
+          <input class="form-check-input cb-target-kelas" type="checkbox" value="${bendEsc_(k)}" id="tgtKls${idx}">
+          <label class="form-check-label small" for="tgtKls${idx}">${bendEsc_(k)} <span class="text-muted">(${cnt} santri)</span></label>
+        </div>`;
+    }).join('') || '<div class="small text-muted">Belum ada kelas aktif.</div>';
+  }
+
+  // Isi checkbox santri aktif
+  const listSantri = document.getElementById('listTargetSantri');
+  if (listSantri) {
+    listSantri.innerHTML = aktifList.map((s, idx) => `
+      <div class="form-check form-check-sm target-santri-row" data-search="${bendEsc_((s.nama + ' ' + s.nis + ' ' + s.kelas).toLowerCase())}">
+        <input class="form-check-input cb-target-santri" type="checkbox" value="${bendEsc_(s.nis)}" id="tgtSan${idx}">
+        <label class="form-check-label small" for="tgtSan${idx}">${bendEsc_(s.nama)} <span class="text-muted">(${bendEsc_(s.kelas || '-')})</span></label>
+      </div>`).join('');
+  }
+}
+
+function toggleTargetTagihanUI() {
+  const mode = document.getElementById('newTagihanTargetMode').value;
+  document.getElementById('boxTargetKelas').style.display = mode === 'KELAS' ? 'block' : 'none';
+  document.getElementById('boxTargetSantri').style.display = mode === 'SANTRI' ? 'block' : 'none';
+}
+
+function filterTargetSantriCheckboxes() {
+  const q = (document.getElementById('searchTargetSantri').value || '').trim().toLowerCase();
+  document.querySelectorAll('.target-santri-row').forEach(row => {
+    const text = row.getAttribute('data-search') || '';
+    row.style.display = (!q || text.includes(q)) ? '' : 'none';
+  });
+}
+
+function submitBuatTagihanBaru() {
+  const ta = (document.getElementById('newTagihanTa').value || '').trim();
+  if (!ta) {
+    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Tahun Ajaran wajib diisi (contoh: 20262 atau 20271).' });
+    return;
+  }
+
+  const isBatch = document.getElementById('modeSppBatch').checked;
+  let items = [];
+  if (isBatch) {
+    items = buildSppBatchItems_();
+    if (items.length === 0) {
+      Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih minimal satu bulan SPP.' });
+      return;
+    }
+  } else {
+    const nama = (document.getElementById('newTagihanNama').value || '').trim();
+    const nom = Number(document.getElementById('newTagihanNominal').value) || 0;
+    const kat = document.getElementById('newTagihanKategori').value;
+    if (!nama) {
+      Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Nama tagihan wajib diisi.' });
+      return;
+    }
+    items = [{ nama_tagihan: nama, nominal: nom, kategori: kat }];
+  }
+
+  const targetMode = document.getElementById('newTagihanTargetMode').value;
+  const targetKelas = targetMode === 'KELAS'
+    ? Array.from(document.querySelectorAll('.cb-target-kelas:checked')).map(c => c.value)
+    : [];
+  const targetNis = targetMode === 'SANTRI'
+    ? Array.from(document.querySelectorAll('.cb-target-santri:checked')).map(c => c.value)
+    : [];
+
+  if (targetMode === 'KELAS' && targetKelas.length === 0) {
+    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih minimal satu kelas target.' });
+    return;
+  }
+  if (targetMode === 'SANTRI' && targetNis.length === 0) {
+    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih minimal satu santri target.' });
+    return;
+  }
+
+  const targetText = targetMode === 'SEMUA_AKTIF'
+    ? 'Semua Santri Aktif'
+    : (targetMode === 'KELAS' ? `${targetKelas.length} kelas terpilih` : `${targetNis.length} santri terpilih`);
+
+  Swal.fire({
+    title: 'Terbitkan Tagihan Baru?',
+    html: `Akan menerbitkan <b>${items.length} jenis tagihan</b> untuk TA <b>${bendEsc_(ta)}</b> ke <b>${targetText}</b>.<br><small class="text-muted">Santri yang sudah memiliki tagihan yang sama tidak akan diduplikasi.</small>`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Ya, Terbitkan',
+    cancelButtonText: 'Batal'
+  }).then(result => {
+    if (!result.isConfirmed) return;
+
+    Swal.fire({
+      title: 'Menerbitkan Tagihan...',
+      text: 'Mohon tunggu sebentar',
+      allowOutsideClick: false,
+      didOpen: () => Swal.showLoading()
+    });
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success) {
+          Swal.fire({ icon: 'success', title: 'Berhasil!', text: res.message });
+          document.getElementById('newTagihanNama').value = '';
+          pilihPresetBulanSpp('clear');
+          loadData();
+        } else {
+          Swal.fire({ icon: 'error', title: 'Gagal', text: (res && res.message) || 'Gagal membuat tagihan.' });
+        }
+      })
+      .withFailureHandler(err => Swal.fire({ icon: 'error', title: 'Error', text: err.toString() }))
+      .buatTagihanBaruBatch({
+        tahun_ajaran: ta,
+        items: items,
+        target_mode: targetMode,
+        target_kelas: targetKelas,
+        target_nis: targetNis,
+        input_oleh: bendActorName_()
+      });
+  });
+}
+
+function renderMasterTagihanTable() {
+  const tbody = document.getElementById('masterTagihanBody');
+  if (!tbody) return;
+  const filterTa = (document.getElementById('masterTaFilter') || {}).value || '';
+
+  const list = (window.bendMasterTagihan || [])
+    .filter(m => !filterTa || m.tahun_ajaran === filterTa)
+    .sort((a, b) => b.tahun_ajaran.localeCompare(a.tahun_ajaran) || (a.urutan - b.urutan));
+
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Belum ada master tagihan.</td></tr>';
+    return;
+  }
+
+  // Hitung progress per (ta, nama_tagihan) dari dataAsli
+  const statMap = {};
+  (window.dataAsli || []).forEach(s => {
+    const taMap = bendGetTaMap_(s);
+    Object.keys(taMap).forEach(ta => {
+      Object.keys(taMap[ta] || {}).forEach(nm => {
+        const key = ta + '|' + nm;
+        if (!statMap[key]) statMap[key] = { lunas: 0, belum: 0, bebas: 0 };
+        const st = taMap[ta][nm].status;
+        if (bendIsLunas_(st)) statMap[key].lunas++;
+        else if (bendIsBebas_(st)) statMap[key].bebas++;
+        else statMap[key].belum++;
+      });
+    });
+  });
+
+  tbody.innerHTML = list.map(m => {
+    const st = statMap[m.tahun_ajaran + '|' + m.nama_tagihan] || { lunas: 0, belum: 0, bebas: 0 };
+    return `
+      <tr>
+        <td><span class="badge bg-primary-subtle text-primary">${bendEsc_(m.tahun_ajaran)}</span></td>
+        <td>
+          <div class="fw-semibold">${bendEsc_(m.nama_tagihan)}</div>
+          <small class="text-muted">${bendEsc_(m.kategori)} &bull; Target: ${bendEsc_(m.target_kelas || 'SEMUA')}</small>
+        </td>
+        <td class="text-end fw-semibold">${bendRp_(m.nominal)}</td>
+        <td class="text-center">
+          <span class="badge bg-success-subtle text-success">${st.lunas} Lunas</span>
+          <span class="badge bg-danger-subtle text-danger">${st.belum} Belum</span>
+        </td>
+        <td class="text-center">
+          <button class="btn btn-outline-danger btn-sm py-0 px-2" title="Hapus tagihan belum lunas" onclick="hapusMasterTagihanUI('${encodeURIComponent(m.id_tagihan)}','${encodeURIComponent(m.nama_tagihan)}')">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function hapusMasterTagihanUI(idEnc, namaEnc) {
+  const idTag = decodeURIComponent(idEnc);
+  const nama = decodeURIComponent(namaEnc);
+
+  Swal.fire({
+    title: 'Hapus Tagihan?',
+    html: `Tagihan <b>${bendEsc_(nama)}</b> yang berstatus <b>BELUM LUNAS</b> akan dihapus.<br><small class="text-muted">Riwayat pembayaran yang sudah LUNAS tetap aman dan tidak akan terhapus.</small>`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc3545',
+    confirmButtonText: 'Ya, Hapus',
+    cancelButtonText: 'Batal'
+  }).then(result => {
+    if (!result.isConfirmed) return;
+
+    Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success) {
+          Swal.fire({ icon: 'success', title: 'Selesai', text: res.message });
+          loadData();
+        } else {
+          Swal.fire({ icon: 'error', title: 'Gagal', text: (res && res.message) || 'Gagal menghapus.' });
+        }
+      })
+      .withFailureHandler(err => Swal.fire({ icon: 'error', title: 'Error', text: err.toString() }))
+      .hapusTagihanMaster(idTag, false);
+  });
+}
+
+function konfirmasiMigrasiBendahara() {
+  Swal.fire({
+    title: 'Migrasi Ulang Data Bendahara?',
+    html: 'Tindakan ini akan membaca ulang 3 sheet dari spreadsheet bendahara lama (<b>INPUT 20262</b>, <b>rekap 20261</b>, <b>rekap 20252</b>) dan menimpa isi sheet <b>Tagihan_Master</b> & <b>Pembayaran_Tagihan</b>.<br><br><span class="text-danger fw-bold">Hanya lakukan jika benar-benar ingin reset dari spreadsheet lama!</span>',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    confirmButtonText: 'Ya, Jalankan Migrasi',
+    cancelButtonText: 'Batal'
+  }).then(result => {
+    if (!result.isConfirmed) return;
+    Swal.fire({ title: 'Memigrasikan data...', text: 'Harap tunggu 10-20 detik', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success) {
+          Swal.fire({ icon: 'success', title: 'Migrasi Berhasil', text: res.message });
+          loadData();
+        } else {
+          Swal.fire({ icon: 'error', title: 'Gagal Migrasi', text: (res && res.message) || 'Terjadi kesalahan.' });
+        }
+      })
+      .withFailureHandler(err => Swal.fire({ icon: 'error', title: 'Error', text: err.toString() }))
+      .migrasiBendaharaDariEksternal();
+  });
+}
+
+// ===== EXPORT EXCEL TUNGGAKAN =====
+
+function exportTunggakanExcel() {
+  if (typeof XLSX === 'undefined') {
+    Swal.fire({ icon: 'error', title: 'Error', text: 'Library Excel (SheetJS) belum dimuat.' });
+    return;
+  }
+  const selectedTa = (document.getElementById('taFilter') || {}).value || '';
+  const rows = [];
+  (window.bendFilteredData || []).forEach((s, idx) => {
+    const sum = getStudentSummaryForTa_(s, selectedTa);
+    const rincian = sum.unpaidByTa.map(g => `[${g.ta}] ` + g.items.map(i => i.nama).join(', ')).join(' | ');
+    rows.push({
+      'No': idx + 1,
+      'NIS': s.nis,
+      'Nama Santri': s.nama,
+      'Kelas': s.kelas || '-',
+      'Status Santri': s.statusSantri || 'AKTIF',
+      'Jumlah Item Lunas': sum.lunasCount,
+      'Jumlah Item Belum': sum.belumCount,
+      'Total Tunggakan (Rp)': sum.totalTunggakan,
+      'Rincian Belum Lunas': rincian || 'LUNAS'
+    });
+  });
+
+  if (rows.length === 0) {
+    Swal.fire({ icon: 'info', title: 'Kosong', text: 'Tidak ada data untuk diexport.' });
+    return;
+  }
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Rekap Tunggakan');
+  const tgl = new Date().toISOString().split('T')[0];
+  XLSX.writeFile(wb, `Rekap_Bendahara_TPQ_${tgl}.xlsx`);
+}
+
+// ===== PREVIEW STRUK & STATUS =====
+
+function bukaPreviewStruk(nisEncoded, event) {
+  if (event) event.preventDefault();
+  const siswa = bendFindSiswa_(decodeURIComponent(nisEncoded));
+  if (!siswa) return;
+
+  const taMap = bendGetTaMap_(siswa);
+  const taKeys = Object.keys(taMap).sort((a, b) => b.localeCompare(a));
+
+  let totalLunasNominal = 0;
+  const sectionsHtml = taKeys.map(ta => {
+    const tagihan = taMap[ta] || {};
+    const lunasItems = Object.keys(tagihan).filter(b => bendIsLunas_(tagihan[b].status));
+    if (lunasItems.length === 0) return '';
+    return `
+      <h6 class="mt-3 mb-1 border-bottom border-dark border-1 fw-bold" style="font-size:0.85rem;">Tagihan TA ${bendEsc_(ta)}</h6>
+      ${lunasItems.map(b => {
+        const nom = Number(tagihan[b].nominal) || 0;
+        totalLunasNominal += nom;
+        return `<div class="d-flex justify-content-between small py-1 border-bottom border-light">
+          <span>${bendEsc_(b)}</span>
+          <span class="text-nowrap ms-2">${bendRp_(nom)} <small class="text-muted">(${bendFormatDateID_(tagihan[b].tanggal)})</small></span>
+        </div>`;
+      }).join('')}
+    `;
+  }).join('');
+
+  document.getElementById('strukPreview').innerHTML = `
+    <div class="preview-card" id="strukPrintArea">
+      <div class="preview-header">
+        <img src="https://i.ibb.co.com/5hcK4HTq/Logo-TPQ-Bilqolam-Al-Mabrur-versi-enteng-e-2.png" style="width: 60px; margin-bottom:10px;">
+        <h5 class="mb-0 fw-bold">TPQ AL MABRUR</h5>
+        <small>Puri Ronggowuni, Singosari</small>
+      </div>
+      <div class="small mb-1"><b>Nama:</b> ${bendEsc_(siswa.nama)}</div>
+      <div class="small mb-1"><b>NIS:</b> ${bendEsc_(siswa.nis)}</div>
+      <div class="small mb-2"><b>Kelas:</b> ${bendEsc_(siswa.kelas || '-')}</div>
+      <hr class="my-2">
+      <div class="text-center fw-bold mb-2">BUKTI PEMBAYARAN</div>
+      ${sectionsHtml || '<p class="text-center text-muted small">Belum ada pembayaran berstatus LUNAS.</p>'}
+      ${totalLunasNominal > 0 ? `<div class="d-flex justify-content-between fw-bold border-top border-dark mt-3 pt-2"><span>TOTAL TERBAYAR</span><span>${bendRp_(totalLunasNominal)}</span></div>` : ''}
+    </div>`;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('strukModal')).show();
+}
+
+function bukaPreviewStatus(nisEncoded, event) {
+  if (event) event.preventDefault();
+  const siswa = bendFindSiswa_(decodeURIComponent(nisEncoded));
+  if (!siswa) return;
+
+  const taMap = bendGetTaMap_(siswa);
+  const taKeys = Object.keys(taMap).sort((a, b) => b.localeCompare(a));
+
+  const rowsHtml = taKeys.map(ta => {
+    const tagihan = taMap[ta] || {};
+    return Object.keys(tagihan).map(b => `
+      <tr>
+        <td>[${bendEsc_(ta)}] ${bendEsc_(b)}</td>
+        <td class="text-end">${bendRp_(tagihan[b].nominal)}</td>
+        <td class="text-center">${bendEsc_(tagihan[b].status || 'BELUM')}</td>
+        <td class="text-center">${bendFormatDateID_(tagihan[b].tanggal)}</td>
+      </tr>`).join('');
+  }).join('');
+
+  document.getElementById('statusPreview').innerHTML = `
+    <div class="preview-card" style="max-width:100%" id="statusPrintArea">
+      <h5 class="text-center fw-bold mb-1">STATUS PEMBAYARAN</h5>
+      <p class="text-center text-muted small mb-3">${bendEsc_(siswa.nama)} &bull; NIS: ${bendEsc_(siswa.nis)} &bull; Kelas: ${bendEsc_(siswa.kelas || '-')}</p>
+      <table class="status-table">
+        <thead>
+          <tr><th>Periode / Jenis Tagihan</th><th class="text-end">Nominal</th><th class="text-center">Status</th><th class="text-center">Tanggal</th></tr>
+        </thead>
+        <tbody>
+          ${rowsHtml || '<tr><td colspan="4" class="text-center text-muted">Belum ada data tagihan.</td></tr>'}
+        </tbody>
+      </table>
+    </div>`;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('statusModal')).show();
 }
 
 function cetakArea(elementId) {
-    const content = document.getElementById(elementId).innerHTML;
-    const win = window.open('', '_blank');
-    win.document.write(`
-        <html>
-        <head>
-            <title>Cetak</title>
-            <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-            <style>
-                body { padding: 20px; font-family: sans-serif; }
-                .preview-card { border: 1px solid #ccc; padding: 20px; border-radius: 8px; max-width: 450px; margin: 0 auto; }
-                .preview-header { text-align: center; border-bottom: 2px dashed #ccc; padding-bottom: 10px; margin-bottom: 15px; }
-                .status-table { width: 100%; font-size: 0.9rem; margin-top: 15px; border-collapse: collapse; }
-                .status-table th, .status-table td { border: 1px solid #ccc; padding: 6px; }
-            </style>
-        </head>
-        <body onload="window.print(); window.close();">
-            ${content}
-        </body>
-        </html>
-    `);
-    win.document.close();
+  const content = document.getElementById(elementId).innerHTML;
+  const win = window.open('', '_blank');
+  win.document.write(`
+    <html>
+    <head>
+      <title>Cetak Pembayaran TPQ Al Mabrur</title>
+      <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+      <style>
+        body { padding: 20px; font-family: sans-serif; }
+        .preview-card { border: 1px solid #ccc; padding: 20px; border-radius: 8px; max-width: 480px; margin: 0 auto; }
+        .preview-header { text-align: center; border-bottom: 2px dashed #ccc; padding-bottom: 10px; margin-bottom: 15px; }
+        .status-table { width: 100%; font-size: 0.9rem; margin-top: 15px; border-collapse: collapse; }
+        .status-table th, .status-table td { border: 1px solid #ccc; padding: 6px; }
+      </style>
+    </head>
+    <body onload="window.print(); window.close();">
+      ${content}
+    </body>
+    </html>
+  `);
+  win.document.close();
 }
 </script>
-
-
-
 
   <script>
 function loadRekapHarianPage() {
   const contentArea = document.getElementById('contentArea');
-  
+
   contentArea.innerHTML = `
     <div class="card mb-4 border-0 shadow-sm rounded-4">
         <div class="card-body p-4">
-            <h5 class="card-title fw-bold text-primary mb-4"><i class="fas fa-calendar-day me-2"></i> Rekap Pembayaran Harian</h5>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                <h5 class="card-title fw-bold text-primary mb-0"><i class="fas fa-calendar-day me-2"></i> Rekap Pembayaran Harian</h5>
+                <button id="btnExportRekapHarian" class="btn btn-outline-success btn-sm" style="display:none;" onclick="exportRekapHarianExcel()">
+                    <i class="fas fa-file-excel me-1"></i> Export Excel
+                </button>
+            </div>
             <div class="row align-items-end">
                 <div class="col-md-4 mb-3">
                     <label class="form-label fw-bold">Pilih Tanggal Pembayaran</label>
                     <input type="date" id="rekapTanggal" class="form-control" value="${new Date().toISOString().split('T')[0]}">
                 </div>
-                <div class="col-md-2 mb-3">
+                <div class="col-md-3 mb-3">
                     <button class="btn btn-primary w-100" onclick="cariRekapHarian()"><i class="fas fa-search me-1"></i> Tampilkan</button>
                 </div>
             </div>
-            
+
             <div id="rekapLoading" class="text-center py-4" style="display: none;">
                 <div class="spinner-border text-primary" role="status"></div>
                 <p class="mt-2 text-muted">Mengambil data pembayaran...</p>
             </div>
-            
+
             <div id="rekapResult" style="display: none;" class="mt-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                     <h6 class="mb-0 fw-bold">Hasil untuk tanggal: <span id="labelTanggalRekap" class="text-primary"></span></h6>
-                    <span id="badgeTotalRekap" class="badge bg-success fs-6">Total: 0 Pembayaran</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span id="badgeTotalRekap" class="badge bg-primary fs-6">0 Pembayaran</span>
+                        <span id="badgeNominalRekap" class="badge bg-success fs-6">Total: Rp 0</span>
+                    </div>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover align-middle">
                         <thead class="table-light">
                             <tr>
                                 <th width="5%">No</th>
+                                <th>NIS</th>
                                 <th>Nama Santri</th>
                                 <th>Kelas</th>
                                 <th>Item Dibayar</th>
-                                <th>Jenis Tagihan</th>
+                                <th>TA</th>
+                                <th class="text-end">Nominal</th>
                             </tr>
                         </thead>
-                        <tbody id="rekapTableBody">
-                        </tbody>
+                        <tbody id="rekapTableBody"></tbody>
+                        <tfoot id="rekapTableFoot" class="table-light fw-bold" style="display:none;">
+                            <tr>
+                                <td colspan="6" class="text-end">TOTAL PEMASUKAN HARIAN</td>
+                                <td id="rekapFootTotal" class="text-end text-success">Rp 0</td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
             </div>
         </div>
     </div>
   `;
+  window._lastRekapHarianRows = [];
+  window._lastRekapHarianTanggal = '';
+}
+
+function rekapNormDateStr_(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const da = String(d.getDate()).padStart(2, '0');
+  return `${y}-${mo}-${da}`;
 }
 
 function cariRekapHarian() {
-    const tanggalInput = document.getElementById('rekapTanggal').value;
-    if (!tanggalInput) {
-        Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih tanggal terlebih dahulu!' });
+  const tanggalInput = document.getElementById('rekapTanggal').value;
+  if (!tanggalInput) {
+    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih tanggal terlebih dahulu!' });
+    return;
+  }
+
+  document.getElementById('rekapResult').style.display = 'none';
+  document.getElementById('rekapLoading').style.display = 'block';
+
+  google.script.run
+    .withSuccessHandler(res => {
+      document.getElementById('rekapLoading').style.display = 'none';
+      if (!res || res.error) {
+        Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'Gagal memuat data.' });
         return;
-    }
-
-    document.getElementById('rekapResult').style.display = 'none';
-    document.getElementById('rekapLoading').style.display = 'block';
-
-    google.script.run
-        .withSuccessHandler(res => {
-            document.getElementById('rekapLoading').style.display = 'none';
-            if(res.error) {
-                Swal.fire({ icon: 'error', title: 'Error', text: res.error });
-                return;
-            }
-            
-            tampilkanRekap(res.students, tanggalInput);
-        })
-        .withFailureHandler(err => {
-            document.getElementById('rekapLoading').style.display = 'none';
-            Swal.fire({ icon: 'error', title: 'Error Server', text: err.toString() });
-        })
-        .getPaymentStatus();
+      }
+      tampilkanRekap(res.students || [], tanggalInput);
+    })
+    .withFailureHandler(err => {
+      document.getElementById('rekapLoading').style.display = 'none';
+      Swal.fire({ icon: 'error', title: 'Error Server', text: err.toString() });
+    })
+    .getPaymentStatus();
 }
 
 function tampilkanRekap(students, tanggalDipilih) {
-    document.getElementById('rekapResult').style.display = 'block';
-    
-    // Format tanggal terpilih untuk membandingkan (YYYY-MM-DD)
-    const targetDateObj = new Date(tanggalDipilih);
-    targetDateObj.setHours(0,0,0,0);
-    const targetTime = targetDateObj.getTime();
-    
-    document.getElementById('labelTanggalRekap').textContent = targetDateObj.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-    
-    let rekapData = [];
-    
-    students.forEach(siswa => {
-        const cekTagihan = (tagihanObj, jenis) => {
-            if (!tagihanObj) return;
-            Object.keys(tagihanObj).forEach(bulan => {
-                const p = tagihanObj[bulan];
-                if (p.status === 'LUNAS' && p.tanggal) {
-                    const payDateObj = new Date(p.tanggal);
-                    payDateObj.setHours(0,0,0,0);
-                    if (payDateObj.getTime() === targetTime) {
-                        rekapData.push({
-                            nama: siswa.nama,
-                            kelas: siswa.kelas || '-',
-                            bulan: bulan,
-                            jenis: jenis
-                        });
-                    }
-                }
-            });
+  document.getElementById('rekapResult').style.display = 'block';
+
+  const parts = String(tanggalDipilih).split('-');
+  const targetDateObj = parts.length === 3
+    ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+    : new Date(tanggalDipilih);
+
+  document.getElementById('labelTanggalRekap').textContent = targetDateObj.toLocaleDateString('id-ID', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+  const rekapData = [];
+
+  (students || []).forEach(siswa => {
+    const taMap = (siswa.tagihanByTa && Object.keys(siswa.tagihanByTa).length > 0)
+      ? siswa.tagihanByTa
+      : {
+          '20262': siswa.tagihan20262 || {},
+          '20261': siswa.tagihan20261 || {},
+          '20252': siswa.tagihan20252 || {}
         };
-        
-        cekTagihan(siswa.tagihan20262, 'Tagihan 20262');
-        cekTagihan(siswa.tagihan20261, 'Tagihan 20261');
-        cekTagihan(siswa.tagihan20252, 'Tagihan 20252');
+
+    Object.keys(taMap).sort((a, b) => b.localeCompare(a)).forEach(ta => {
+      const tagihanObj = taMap[ta];
+      if (!tagihanObj) return;
+      Object.keys(tagihanObj).forEach(bulan => {
+        const p = tagihanObj[bulan];
+        if (!p) return;
+        const st = String(p.status || '').trim().toUpperCase();
+        if (st === 'LUNAS' && p.tanggal && rekapNormDateStr_(p.tanggal) === tanggalDipilih) {
+          rekapData.push({
+            nis: siswa.nis || '-',
+            nama: siswa.nama,
+            kelas: siswa.kelas || '-',
+            bulan: bulan,
+            ta: ta,
+            nominal: Number(p.nominal) || 0
+          });
+        }
+      });
     });
-    
-    const tbody = document.getElementById('rekapTableBody');
-    if (rekapData.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4"><i class="fas fa-folder-open fa-2x mb-2 opacity-50"></i><br>Tidak ada data pembayaran yang masuk pada tanggal ini.</td></tr>';
-        document.getElementById('badgeTotalRekap').textContent = 'Total: 0 Pembayaran';
-        return;
-    }
-    
-    document.getElementById('badgeTotalRekap').textContent = `Total: ${rekapData.length} Pembayaran`;
-    
-    let html = '';
-    rekapData.forEach((row, index) => {
-        html += `
-        <tr>
-            <td>${index + 1}</td>
-            <td class="fw-bold">${row.nama}</td>
-            <td>${row.kelas}</td>
-            <td><span class="badge bg-primary">${row.bulan}</span></td>
-            <td><small class="text-muted">${row.jenis}</small></td>
-        </tr>`;
-    });
-    
-    tbody.innerHTML = html;
+  });
+
+  window._lastRekapHarianRows = rekapData;
+  window._lastRekapHarianTanggal = tanggalDipilih;
+
+  const tbody = document.getElementById('rekapTableBody');
+  const tfoot = document.getElementById('rekapTableFoot');
+  const btnExport = document.getElementById('btnExportRekapHarian');
+
+  if (rekapData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4"><i class="fas fa-folder-open fa-2x mb-2 opacity-50"></i><br>Tidak ada data pembayaran yang masuk pada tanggal ini.</td></tr>';
+    document.getElementById('badgeTotalRekap').textContent = '0 Pembayaran';
+    document.getElementById('badgeNominalRekap').textContent = 'Total: Rp 0';
+    if (tfoot) tfoot.style.display = 'none';
+    if (btnExport) btnExport.style.display = 'none';
+    return;
+  }
+
+  const totalNominal = rekapData.reduce((acc, r) => acc + r.nominal, 0);
+  document.getElementById('badgeTotalRekap').textContent = `${rekapData.length} Pembayaran`;
+  document.getElementById('badgeNominalRekap').textContent = `Total: Rp ${totalNominal.toLocaleString('id-ID')}`;
+  document.getElementById('rekapFootTotal').textContent = `Rp ${totalNominal.toLocaleString('id-ID')}`;
+  if (tfoot) tfoot.style.display = '';
+  if (btnExport) btnExport.style.display = '';
+
+  tbody.innerHTML = rekapData.map((row, index) => `
+    <tr>
+      <td>${index + 1}</td>
+      <td class="small text-muted">${row.nis}</td>
+      <td class="fw-bold">${row.nama}</td>
+      <td>${row.kelas}</td>
+      <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">${row.bulan}</span></td>
+      <td><span class="badge bg-light text-dark border">TA ${row.ta}</span></td>
+      <td class="text-end fw-semibold text-success">Rp ${row.nominal.toLocaleString('id-ID')}</td>
+    </tr>`).join('');
+}
+
+function exportRekapHarianExcel() {
+  if (typeof XLSX === 'undefined' || !window._lastRekapHarianRows || window._lastRekapHarianRows.length === 0) return;
+  const rows = window._lastRekapHarianRows.map((r, i) => ({
+    'No': i + 1,
+    'NIS': r.nis,
+    'Nama Santri': r.nama,
+    'Kelas': r.kelas,
+    'Item Dibayar': r.bulan,
+    'Tahun Ajaran': r.ta,
+    'Nominal (Rp)': r.nominal
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Rekap Harian');
+  XLSX.writeFile(wb, `Rekap_Harian_TPQ_${window._lastRekapHarianTanggal || 'export'}.xlsx`);
 }
 </script>
 
@@ -10726,11 +11807,17 @@ function renderTagihanWaliComplete(matchedSantri, paymentResult) {
   const formatTanggalLocal = (val) => {
     if (!val) return '-';
     try {
-      const d = new Date(val);
+      const s = String(val).trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) {
+        const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      }
+      const d = new Date(s);
       if (!isNaN(d.getTime())) {
         return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
       }
-      return String(val);
+      return s;
     } catch (e) {
       return String(val);
     }
@@ -10766,30 +11853,46 @@ function renderTagihanWaliComplete(matchedSantri, paymentResult) {
     `;
   }
 
-  // 2. Cari santri di data eksternal pembayaran
+  // 2. Cari santri di data pembayaran terpadu (prioritas NIS, lalu fallback nama)
   const normalizeName = str => String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const nisSantriClean = String(santri.NIS || '').trim();
   const namaSantriRaw = santri.Nama_Santri || santri['Nama Santri'] || santri.Nama || santri.nama || '';
   const namaSantriClean = normalizeName(namaSantriRaw);
 
-  const studentPayment = (paymentResult && paymentResult.students) ? paymentResult.students.find(s => {
-    const payNamaClean = normalizeName(s.nama);
-    return payNamaClean === namaSantriClean || (namaSantriClean.length >= 5 && (payNamaClean.includes(namaSantriClean) || namaSantriClean.includes(payNamaClean)));
-  }) : null;
+  let studentPayment = null;
+  if (paymentResult && Array.isArray(paymentResult.students)) {
+    if (nisSantriClean) {
+      studentPayment = paymentResult.students.find(s => String(s.nis || '').trim() === nisSantriClean) || null;
+    }
+    if (!studentPayment) {
+      studentPayment = paymentResult.students.find(s => {
+        const payNamaClean = normalizeName(s.nama);
+        return payNamaClean === namaSantriClean || (namaSantriClean.length >= 5 && (payNamaClean.includes(namaSantriClean) || namaSantriClean.includes(payNamaClean)));
+      }) || null;
+    }
+  }
 
   let semuaTagihan = [];
 
   if (studentPayment) {
-    const processBulan = (tagihanObj, prefix) => {
+    const formatTaLabel = (taStr) => {
+      const s = String(taStr || '').trim();
+      return s.length === 5 ? `(${s.slice(0, 4)}.${s.slice(4)})` : (s ? `(${s})` : '');
+    };
+
+    const processBulan = (tagihanObj, taStr) => {
       if (!tagihanObj) return;
+      const prefix = formatTaLabel(taStr);
       for (const bulan in tagihanObj) {
-        if (!tagihanObj[bulan]) continue;
-        let statusRaw = String(tagihanObj[bulan].status || '').toLowerCase().trim();
+        const item = tagihanObj[bulan];
+        if (!item) continue;
+        let statusRaw = String(item.status || '').toLowerCase().trim();
         let pStatus = 'belum';
 
         // Deteksi status lunas
         if (statusRaw.includes('lunas') || statusRaw === 'l') {
           pStatus = 'lunas';
-        } 
+        }
         // Deteksi status bebas biaya / mutasi
         else if (statusRaw.includes('mutasi') || statusRaw.includes('bebas') || statusRaw.includes('keringanan') || statusRaw === '-' || statusRaw === 'n/a') {
           pStatus = 'bebas';
@@ -10797,38 +11900,48 @@ function renderTagihanWaliComplete(matchedSantri, paymentResult) {
 
         if (pStatus === 'bebas') continue;
 
-        let nominalTagihan = 50000;
-        let jenisTagihan = 'SPP/Syahriyah';
+        let nominalTagihan = Number(item.nominal) || 0;
+        let jenisTagihan = item.kategori || 'SPP/Syahriyah';
         let namaPeriode = bulan;
 
         const rpMatch = bulan.match(/-?\s*RP\.?\s*([\d\.]+)/i);
         if (rpMatch) {
-          nominalTagihan = parseInt(rpMatch[1].replace(/\./g, ''));
+          if (!nominalTagihan) nominalTagihan = parseInt(rpMatch[1].replace(/\./g, ''), 10) || 50000;
           namaPeriode = bulan.replace(rpMatch[0], '').trim();
         }
+        if (!nominalTagihan) nominalTagihan = 50000;
 
-        const pLower = namaPeriode.toLowerCase();
-        if (pLower.includes('daftar ulang')) {
-          jenisTagihan = 'Daftar Ulang';
-        } else if (pLower.includes('ujian')) {
-          jenisTagihan = 'Ujian';
-        } else if (pLower.includes('iuran') || pLower.includes('maulid')) {
-          jenisTagihan = 'Iuran / Kegiatan';
+        if (!item.kategori) {
+          const pLower = namaPeriode.toLowerCase();
+          if (pLower.includes('daftar ulang')) {
+            jenisTagihan = 'Daftar Ulang';
+          } else if (pLower.includes('ujian')) {
+            jenisTagihan = 'Ujian';
+          } else if (pLower.includes('iuran') || pLower.includes('maulid') || pLower.includes('buka bersama') || pLower.includes('sosial')) {
+            jenisTagihan = 'Iuran / Kegiatan';
+          }
         }
 
         semuaTagihan.push({
-          periode: namaPeriode + ' ' + prefix,
+          ta: taStr,
+          periode: namaPeriode + (prefix ? ' ' + prefix : ''),
           jenis_tagihan: jenisTagihan,
           nominal: nominalTagihan,
           status: pStatus,
-          tanggal: tagihanObj[bulan].tanggal || ''
+          tanggal: item.tanggal || ''
         });
       }
     };
 
-    processBulan(studentPayment.tagihan20262, '(2026.2)');
-    processBulan(studentPayment.tagihan20261, '(2026.1)');
-    processBulan(studentPayment.tagihan20252, '(2025.2)');
+    if (studentPayment.tagihanByTa && Object.keys(studentPayment.tagihanByTa).length > 0) {
+      Object.keys(studentPayment.tagihanByTa)
+        .sort((a, b) => b.localeCompare(a))
+        .forEach(ta => processBulan(studentPayment.tagihanByTa[ta], ta));
+    } else {
+      processBulan(studentPayment.tagihan20262, '20262');
+      processBulan(studentPayment.tagihan20261, '20261');
+      processBulan(studentPayment.tagihan20252, '20252');
+    }
   }
 
   const tagihanBelumLunas = semuaTagihan.filter(p => p.status === 'belum');
