@@ -733,6 +733,7 @@
         { id: 'santri', icon: 'fa-user-graduate', label: 'Data Santri', page: 'santri' },
         { id: 'kelas', icon: 'fa-school', label: 'Data Kelas', page: 'kelas' },
         { id: 'guru', icon: 'fa-chalkboard-teacher', label: 'Data Guru', page: 'guru' },
+        { id: 'kalender', icon: 'fa-calendar-alt', label: 'Kalender Pendidikan', page: 'kalender' },
         { id: 'presensi', icon: 'fa-calendar-check', label: 'Presensi', page: 'presensi' },
         { id: 'ceklis', icon: 'fa-clipboard-check', label: 'Ceklis Santri', page: 'ceklis' },
         { id: 'bendahara', icon: 'fa-money-bill-wave', label: 'Bendahara', page: 'bendahara' },
@@ -742,12 +743,14 @@
       ],
       bendahara: [
         { id: 'kelas', icon: 'fa-school', label: 'Data Kelas', page: 'kelas' },
+        { id: 'kalender', icon: 'fa-calendar-alt', label: 'Kalender Pendidikan', page: 'kalender' },
         { id: 'bendahara', icon: 'fa-money-bill-wave', label: 'Bendahara', page: 'bendahara' },
         { id: 'rekap_harian', icon: 'fa-calendar-day', label: 'Rekap Harian', page: 'rekap_harian' },
         { id: 'presensi', icon: 'fa-calendar-check', label: 'Presensi', page: 'presensi' },
       ],
       ustadz: [
         { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', page: 'dashboard' },
+        { id: 'kalender', icon: 'fa-calendar-alt', label: 'Kalender Pendidikan', page: 'kalender' },
         { id: 'presensi', icon: 'fa-calendar-check', label: 'Presensi', page: 'presensi' },
         { id: 'ceklis', icon: 'fa-clipboard-check', label: 'Ceklis Santri', page: 'ceklis' },
         { id: 'rapor', icon: 'fa-file-alt', label: 'Rapor', page: 'rapor' },
@@ -758,12 +761,14 @@
       ],
       wali_santri: [
         { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', page: 'dashboard' },
+        { id: 'kalender', icon: 'fa-calendar-alt', label: 'Kalender Pendidikan', page: 'kalender' },
         { id: 'kelas', icon: 'fa-school', label: 'Data Kelas', page: 'kelas' },
         { id: 'pembayaran_wali', icon: 'fa-money-bill-wave', label: 'Pembayaran', page: 'pembayaran_wali' },
         { id: 'pengumuman', icon: 'fa-bullhorn', label: 'Pengumuman', page: 'pengumuman' },
       ],
       santri: [
         { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', page: 'dashboard' },
+        { id: 'kalender', icon: 'fa-calendar-alt', label: 'Kalender Pendidikan', page: 'kalender' },
         { id: 'kelas', icon: 'fa-school', label: 'Data Kelas', page: 'kelas' },
         { id: 'pembayaran_wali', icon: 'fa-money-bill-wave', label: 'Pembayaran', page: 'pembayaran_wali' },
         { id: 'pengumuman', icon: 'fa-bullhorn', label: 'Pengumuman', page: 'pengumuman' },
@@ -1031,7 +1036,8 @@
         rapor: 'Rapor',
         pengumuman: 'Pengumuman',
         dashboard_wali: 'Dashboard Wali Santri',
-        kelas: 'Data Kelas'
+        kelas: 'Data Kelas',
+        kalender: 'Kalender Pendidikan'
       };
       if (currentUser && (currentUser.role === 'wali_santri' || currentUser.role === 'santri') && page === 'dashboard') {
         document.getElementById('pageTitle').textContent = 'Biodata Santri';
@@ -1090,6 +1096,9 @@
           break;
         case 'kelas':
           loadKelasPage();
+          break;
+        case 'kalender':
+          loadKalenderPage();
           break;
       }
     }
@@ -10978,6 +10987,1616 @@ function renderTagihanWaliComplete(matchedSantri, paymentResult) {
   container.innerHTML = html;
 }
 </script>
+  <script>
+// =========================================================
+// ===== KALENDER PENDIDIKAN TPQ (NASIONAL & KBM) ==========
+// =========================================================
+
+const KALDIK_NAMA_BULAN = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+const KALDIK_NAMA_HARI = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const KALDIK_NAMA_HARI_SHORT = ['Ahd', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+// Preset Hari Libur Nasional (PHBN) & Hari Besar Islam (PHBI) Indonesia (dapat diedit manual oleh Admin)
+const KALDIK_PRESET_LIBUR = {
+  '2025': [
+    { tanggal: '2025-01-01', nama: 'Tahun Baru Masehi', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-01-27', nama: "Isra' Mi'raj Nabi Muhammad SAW", kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2025-01-29', nama: 'Tahun Baru Imlek', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-03-29', nama: 'Hari Suci Nyepi', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-03-31', nama: 'Hari Raya Idul Fitri 1446 H (Hari 1)', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2025-04-01', nama: 'Hari Raya Idul Fitri 1446 H (Hari 2)', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2025-04-18', nama: 'Wafat Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-04-20', nama: 'Kebangkitan Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-05-01', nama: 'Hari Buruh Internasional', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-05-12', nama: 'Hari Raya Waisak', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-05-29', nama: 'Kenaikan Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-06-01', nama: 'Hari Lahir Pancasila', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-06-06', nama: 'Hari Raya Idul Adha 1446 H', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2025-06-27', nama: 'Tahun Baru Islam 1447 H', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2025-08-17', nama: 'Hari Kemerdekaan RI', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2025-09-05', nama: 'Maulid Nabi Muhammad SAW', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2025-12-25', nama: 'Hari Raya Natal', kategori: 'PHBN', meliburkan: true }
+  ],
+  '2026': [
+    { tanggal: '2026-01-01', nama: 'Tahun Baru Masehi', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-01-16', nama: "Isra' Mi'raj Nabi Muhammad SAW", kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2026-02-17', nama: 'Tahun Baru Imlek', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-03-19', nama: 'Hari Suci Nyepi', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-03-21', nama: 'Hari Raya Idul Fitri 1447 H (Hari 1)', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2026-03-22', nama: 'Hari Raya Idul Fitri 1447 H (Hari 2)', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2026-04-03', nama: 'Wafat Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-04-05', nama: 'Kebangkitan Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-05-01', nama: 'Hari Buruh Internasional', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-05-14', nama: 'Kenaikan Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-05-27', nama: 'Hari Raya Idul Adha 1447 H', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2026-05-31', nama: 'Hari Raya Waisak', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-06-01', nama: 'Hari Lahir Pancasila', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-06-16', nama: 'Tahun Baru Islam 1448 H', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2026-08-17', nama: 'Hari Kemerdekaan RI', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2026-08-25', nama: 'Maulid Nabi Muhammad SAW', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2026-12-25', nama: 'Hari Raya Natal', kategori: 'PHBN', meliburkan: true }
+  ],
+  '2027': [
+    { tanggal: '2027-01-01', nama: 'Tahun Baru Masehi', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-01-05', nama: "Isra' Mi'raj Nabi Muhammad SAW", kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2027-02-06', nama: 'Tahun Baru Imlek', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-03-09', nama: 'Hari Suci Nyepi', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-03-10', nama: 'Hari Raya Idul Fitri 1448 H (Hari 1)', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2027-03-11', nama: 'Hari Raya Idul Fitri 1448 H (Hari 2)', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2027-03-26', nama: 'Wafat Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-03-28', nama: 'Kebangkitan Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-05-01', nama: 'Hari Buruh Internasional', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-05-06', nama: 'Kenaikan Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-05-16', nama: 'Hari Raya Idul Adha 1448 H', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2027-05-20', nama: 'Hari Raya Waisak', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-06-01', nama: 'Hari Lahir Pancasila', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-06-06', nama: 'Tahun Baru Islam 1449 H', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2027-08-14', nama: 'Maulid Nabi Muhammad SAW', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2027-08-17', nama: 'Hari Kemerdekaan RI', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-12-25', nama: 'Hari Raya Natal', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2027-12-26', nama: "Isra' Mi'raj Nabi Muhammad SAW 1449 H", kategori: 'PHBI', meliburkan: true }
+  ],
+  '2028': [
+    { tanggal: '2028-01-01', nama: 'Tahun Baru Masehi', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2028-01-26', nama: 'Tahun Baru Imlek', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2028-02-27', nama: 'Hari Raya Idul Fitri 1449 H (Hari 1)', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2028-02-28', nama: 'Hari Raya Idul Fitri 1449 H (Hari 2)', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2028-03-26', nama: 'Hari Suci Nyepi', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2028-04-14', nama: 'Wafat Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2028-04-16', nama: 'Kebangkitan Yesus Kristus', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2028-05-01', nama: 'Hari Buruh Internasional', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2028-05-05', nama: 'Hari Raya Idul Adha 1449 H', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2028-05-09', nama: 'Hari Raya Waisak', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2028-05-25', nama: 'Kenaikan Yesus Kristus / Tahun Baru Islam 1450 H', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2028-06-01', nama: 'Hari Lahir Pancasila', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2028-08-03', nama: 'Maulid Nabi Muhammad SAW', kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2028-08-17', nama: 'Hari Kemerdekaan RI', kategori: 'PHBN', meliburkan: true },
+    { tanggal: '2028-12-14', nama: "Isra' Mi'raj Nabi Muhammad SAW 1450 H", kategori: 'PHBI', meliburkan: true },
+    { tanggal: '2028-12-25', nama: 'Hari Raya Natal', kategori: 'PHBN', meliburkan: true }
+  ]
+};
+
+const KALDIK_TIPE_META = {
+  KBM:            { label: 'KBM Aktif',        hitungKbm: true,  bg: '#e8f5e9', color: '#1b5e20', border: '#81c784', badge: 'bg-success' },
+  AGENDA_KBM:     { label: 'Agenda (KBM)',     hitungKbm: true,  bg: '#e3f2fd', color: '#0d47a1', border: '#64b5f6', badge: 'bg-primary' },
+  LIBUR_RUTIN:    { label: 'Libur Rutin TPQ',  hitungKbm: false, bg: '#f8d7da', color: '#842029', border: '#f1aeb5', badge: 'bg-danger bg-opacity-75' },
+  PHBN:           { label: 'Libur PHBN',       hitungKbm: false, bg: '#dc3545', color: '#ffffff', border: '#b02a37', badge: 'bg-danger' },
+  PHBI:           { label: 'Libur PHBI',       hitungKbm: false, bg: '#198754', color: '#ffffff', border: '#146c43', badge: 'bg-success' },
+  KEGIATAN_RUTIN: { label: 'Kegiatan Rutin',   hitungKbm: false, bg: '#fff3cd', color: '#664d03', border: '#ffda6a', badge: 'bg-warning text-dark' },
+  LIBUR_CUSTOM:   { label: 'Libur Khusus TPQ', hitungKbm: false, bg: '#f3e5f5', color: '#4a148c', border: '#ce93d8', badge: 'bg-purple' },
+  UJIAN:          { label: 'Ujian / Non-KBM',  hitungKbm: false, bg: '#cff4fc', color: '#055160', border: '#6edff6', badge: 'bg-info text-dark' }
+};
+
+let _kaldikNasionalAll = [];       // Semua data PHBN/PHBI dari sheet Kalender_Nasional
+let _kaldikDaftarSaved = [];       // Daftar TA Kaldik tersimpan
+let _kaldikState = {
+  tahun_ajaran: '20262',
+  judul: '',
+  tgl_mulai: '',
+  tgl_selesai: '',
+  target_kbm: 83,
+  config: null,
+  events: {},
+  isDirty: false
+};
+let _kaldikRoutineRows = [
+  { aktif: true, nama: 'Kegiatan Rutin / Rapat Akhir Bulan', hari: 5, pekan: 'LAST' }
+];
+let _kaldikCustomRangeRows = [];
+
+function isAdminKalender() {
+  return typeof currentUser !== 'undefined' && currentUser &&
+    (currentUser.role === 'super_admin' || currentUser.role === 'admin');
+}
+
+// =========================================================
+// ===== ENGINE TANGGAL & GENERATOR KALDIK (PURE LOGIC) ====
+// =========================================================
+
+function kaldikPad2(n) { return n < 10 ? '0' + n : String(n); }
+
+function kaldikFormatDateISO(d) {
+  return `${d.getFullYear()}-${kaldikPad2(d.getMonth() + 1)}-${kaldikPad2(d.getDate())}`;
+}
+
+function kaldikParseISO(str) {
+  const m = String(str || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+}
+
+function kaldikFormatIndo(str) {
+  const d = kaldikParseISO(str);
+  if (!d) return str || '-';
+  return `${d.getDate()} ${KALDIK_NAMA_BULAN[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function kaldikFormatIndoHari(str) {
+  const d = kaldikParseISO(str);
+  if (!d) return str || '-';
+  return `${KALDIK_NAMA_HARI[d.getDay()]}, ${d.getDate()} ${KALDIK_NAMA_BULAN[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function isDateMatchingRoutineRule(dateObj, rule) {
+  if (!rule || !rule.aktif) return false;
+  if (dateObj.getDay() !== Number(rule.hari)) return false;
+  const pekan = String(rule.pekan || 'LAST').toUpperCase();
+  if (pekan === 'LAST') {
+    const nextWeek = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + 7);
+    return nextWeek.getMonth() !== dateObj.getMonth();
+  }
+  const nth = Math.floor((dateObj.getDate() - 1) / 7) + 1;
+  return String(nth) === pekan;
+}
+
+/**
+ * Menggabungkan data sheet Kalender_Nasional dengan preset bawaan (jika tahun belum diimpor)
+ * untuk keperluan generate Kaldik.
+ */
+function buildLiburNasionalLookupMap(sheetList, usePresetFallback) {
+  const map = {};
+  if (usePresetFallback) {
+    Object.keys(KALDIK_PRESET_LIBUR).forEach(thn => {
+      KALDIK_PRESET_LIBUR[thn].forEach(it => {
+        map[it.tanggal] = {
+          nama: it.nama,
+          kategori: it.kategori,
+          meliburkan: it.meliburkan !== false
+        };
+      });
+    });
+  }
+  // Data dari Google Sheets selalu menimpa preset agar edit manual admin jadi sumber utama
+  (sheetList || []).forEach(it => {
+    if (!it.tanggal) return;
+    map[it.tanggal] = {
+      nama: it.nama,
+      kategori: it.kategori === 'PHBI' ? 'PHBI' : 'PHBN',
+      meliburkan: it.meliburkan !== false
+    };
+  });
+  return map;
+}
+
+/**
+ * Generator Kalender Pendidikan KBM TPQ:
+ * Berjalan mulai dari tglMulai hingga tercapai targetKbm pertemuan efektif.
+ */
+function generateKaldikEngine(params) {
+  const startDate = kaldikParseISO(params.tglMulai);
+  if (!startDate) throw new Error('Tanggal mulai KBM tidak valid.');
+
+  const targetKbm = Math.max(1, parseInt(params.targetKbm, 10) || 1);
+  const hariLiburSet = new Set((params.hariLiburRutin || []).map(Number));
+  const routineList = (params.kegiatanRutinList || []).filter(r => r && r.aktif);
+  const customRanges = (params.rentangLiburList || []).filter(r => r && r.mulai && r.selesai);
+  const ikutNasional = params.ikutKalenderNasional !== false;
+  const liburNasionalMap = params.liburNasionalMap || {};
+
+  if (hariLiburSet.size >= 7) {
+    throw new Error('Tidak boleh memilih semua 7 hari sebagai hari libur rutin!');
+  }
+
+  const events = {};
+  let kbmCount = 0;
+  let cursor = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+  let tglSelesai = params.tglMulai;
+  const MAX_DAYS = 730;
+
+  for (let step = 0; step < MAX_DAYS && kbmCount < targetKbm; step++) {
+    const iso = kaldikFormatDateISO(cursor);
+    const dow = cursor.getDay();
+
+    // Cek urutan prioritas penentuan status hari:
+    // 1. Rentang libur custom TPQ
+    const matchedRange = customRanges.find(r => iso >= r.mulai && iso <= r.selesai);
+    // 2. PHBN / PHBI nasional
+    const matchedNas = ikutNasional ? liburNasionalMap[iso] : null;
+    // 3. Kegiatan rutin yang meliburkan TPQ (mis. Jumat akhir bulan)
+    const matchedRoutine = routineList.find(r => isDateMatchingRoutineRule(cursor, r));
+    // 4. Hari libur rutin TPQ (mis. Ahad / Sabtu)
+    const isHariLiburRutin = hariLiburSet.has(dow);
+
+    if (matchedRange) {
+      const isLibur = matchedRange.meliburkan !== false;
+      const tipe = isLibur ? (matchedRange.tipe === 'UJIAN' ? 'UJIAN' : 'LIBUR_CUSTOM') : 'AGENDA_KBM';
+      events[iso] = {
+        tipe: tipe,
+        label: matchedRange.nama || (tipe === 'UJIAN' ? 'Ujian TPQ' : 'Libur Khusus TPQ'),
+        hitungKbm: !isLibur
+      };
+      if (!isLibur) {
+        kbmCount++;
+        tglSelesai = iso;
+      }
+    } else if (isHariLiburRutin) {
+      // Tetap tampilkan nama PHBN/PHBI bila kebetulan jatuh di hari libur rutin
+      if (matchedNas) {
+        events[iso] = {
+          tipe: matchedNas.kategori === 'PHBI' ? 'PHBI' : 'PHBN',
+          label: matchedNas.nama,
+          hitungKbm: false
+        };
+      } else {
+        events[iso] = {
+          tipe: 'LIBUR_RUTIN',
+          label: 'Libur Rutin (' + KALDIK_NAMA_HARI[dow] + ')',
+          hitungKbm: false
+        };
+      }
+    } else if (matchedNas && matchedNas.meliburkan) {
+      events[iso] = {
+        tipe: matchedNas.kategori === 'PHBI' ? 'PHBI' : 'PHBN',
+        label: matchedNas.nama,
+        hitungKbm: false
+      };
+    } else if (matchedRoutine) {
+      events[iso] = {
+        tipe: 'KEGIATAN_RUTIN',
+        label: matchedRoutine.nama || 'Kegiatan Rutin TPQ',
+        hitungKbm: false
+      };
+    } else {
+      kbmCount++;
+      tglSelesai = iso;
+      events[iso] = {
+        tipe: matchedNas ? 'AGENDA_KBM' : 'KBM',
+        label: matchedNas ? ('KBM (' + matchedNas.nama + ')') : 'KBM Aktif',
+        hitungKbm: true
+      };
+    }
+
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+  }
+
+  return {
+    tglMulai: params.tglMulai,
+    tglSelesai: tglSelesai,
+    targetKbm: targetKbm,
+    totalKbm: kbmCount,
+    events: events
+  };
+}
+
+function hitungStatistikKaldik(events) {
+  let totalKbm = 0;
+  let totalPhbn = 0;
+  let totalPhbi = 0;
+  let totalRutin = 0;
+  let totalCustom = 0;
+  let totalUjian = 0;
+  const perBulan = {};
+  let minIso = '';
+  let maxIso = '';
+
+  const keys = Object.keys(events || {}).sort();
+  keys.forEach(iso => {
+    const ev = events[iso];
+    if (!ev) return;
+    if (!minIso || iso < minIso) minIso = iso;
+    if (!maxIso || iso > maxIso) maxIso = iso;
+    const ym = iso.slice(0, 7);
+    if (!perBulan[ym]) {
+      perBulan[ym] = { ym, kbm: 0, phbn: 0, phbi: 0, rutin: 0, custom: 0, ujian: 0, liburRutin: 0 };
+    }
+    const isHitung = ev.hitungKbm === true || ev.tipe === 'KBM' || ev.tipe === 'AGENDA_KBM';
+    if (isHitung) {
+      totalKbm++;
+      perBulan[ym].kbm++;
+    } else if (ev.tipe === 'PHBN') {
+      totalPhbn++;
+      perBulan[ym].phbn++;
+    } else if (ev.tipe === 'PHBI') {
+      totalPhbi++;
+      perBulan[ym].phbi++;
+    } else if (ev.tipe === 'KEGIATAN_RUTIN') {
+      totalRutin++;
+      perBulan[ym].rutin++;
+    } else if (ev.tipe === 'LIBUR_CUSTOM') {
+      totalCustom++;
+      perBulan[ym].custom++;
+    } else if (ev.tipe === 'UJIAN') {
+      totalUjian++;
+      perBulan[ym].ujian++;
+    } else if (ev.tipe === 'LIBUR_RUTIN') {
+      perBulan[ym].liburRutin++;
+    }
+  });
+
+  return {
+    totalKbm,
+    totalPhbn,
+    totalPhbi,
+    totalRutin,
+    totalCustom,
+    totalUjian,
+    minIso,
+    maxIso,
+    perBulan
+  };
+}
+
+// =========================================================
+// ===== HALAMAN UTAMA KALENDER PENDIDIKAN =================
+// =========================================================
+
+function loadKalenderPage() {
+  const contentArea = document.getElementById('contentArea');
+  const isAdmin = isAdminKalender();
+  const curYear = new Date().getFullYear();
+
+  contentArea.innerHTML = `
+    <style>
+      .kaldik-month-card { border: 1px solid #dee2e6; border-radius: 10px; overflow: hidden; background: #fff; }
+      .kaldik-month-hdr { background: linear-gradient(135deg, #198754, #157347); color: #fff; padding: 8px 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+      .kaldik-grid { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.8rem; }
+      .kaldik-grid th { background: #f8f9fa; text-align: center; padding: 5px 2px; border: 1px solid #e9ecef; font-weight: 700; font-size: 0.74rem; }
+      .kaldik-grid th.kaldik-ahad { color: #dc3545; }
+      .kaldik-grid td { border: 1px solid #e9ecef; height: 42px; vertical-align: top; padding: 3px 4px; position: relative; transition: transform 0.1s; }
+      .kaldik-cell-clickable { cursor: pointer; }
+      .kaldik-cell-clickable:hover { outline: 2px solid #0d6efd; z-index: 2; }
+      .kaldik-day-num { font-weight: 700; font-size: 0.82rem; line-height: 1.1; }
+      .kaldik-day-tag { font-size: 0.62rem; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+      .kaldik-legend-dot { display: inline-block; width: 13px; height: 13px; border-radius: 3px; vertical-align: middle; margin-right: 4px; border: 1px solid rgba(0,0,0,0.18); }
+      .bg-purple { background-color: #7b1fa2 !important; color: #fff !important; }
+    </style>
+
+    <div class="content-card">
+      <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item">
+          <a class="nav-link active" data-bs-toggle="tab" href="#tabKalenderKbm">
+            <i class="fas fa-calendar-check text-success me-1"></i> Kalender KBM TPQ
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" data-bs-toggle="tab" href="#tabKalenderNasional" onclick="renderKalenderNasionalTab()">
+            <i class="fas fa-flag text-danger me-1"></i> Kalender Nasional (PHBN &amp; PHBI)
+          </a>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- TAB 1: KALENDER KBM TPQ -->
+        <div class="tab-pane fade show active" id="tabKalenderKbm">
+          <!-- Bar Pilih Kaldik Tersimpan -->
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <label class="small fw-bold mb-0"><i class="fas fa-folder-open text-primary me-1"></i> Kalender Tersimpan:</label>
+              <select class="form-select form-select-sm" id="kaldik_saved_select" style="width:auto; min-width:210px;" onchange="pilihKaldikTersimpan(this.value)">
+                <option value="">-- Memuat daftar Kaldik... --</option>
+              </select>
+              ${isAdmin ? `
+              <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" data-bs-toggle="collapse" data-bs-target="#kaldik_generator_box">
+                <i class="fas fa-magic me-1"></i> Generator / Atur Kaldik
+              </button>` : ''}
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-outline-success fw-semibold" onclick="exportKaldikExcel()">
+                <i class="fas fa-file-excel me-1"></i> Export Excel
+              </button>
+              <button type="button" class="btn btn-sm btn-success fw-semibold" onclick="cetakKaldik()">
+                <i class="fas fa-print me-1"></i> Cetak Kaldik
+              </button>
+            </div>
+          </div>
+
+          ${isAdmin ? `
+          <!-- PANEL GENERATOR KALDIK 5 LANGKAH (ADMIN) -->
+          <div class="collapse show mb-3" id="kaldik_generator_box">
+            <div class="card border-success shadow-sm">
+              <div class="card-header bg-success bg-opacity-10 py-2 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-success"><i class="fas fa-sliders-h me-1"></i> Generator Kalender Pendidikan (Kaldik) KBM</span>
+                <span class="small text-muted">Setelah di-generate, klik tanggal mana saja untuk edit manual</span>
+              </div>
+              <div class="card-body p-3">
+                <!-- Langkah 1: Identitas, Tgl Mulai & Total Pertemuan KBM -->
+                <div class="row g-2 mb-3">
+                  <div class="col-md-2 col-6">
+                    <label class="form-label fw-bold small mb-1">Tahun Ajaran</label>
+                    <input type="text" class="form-control form-control-sm fw-semibold" id="kaldik_ta" value="20262" placeholder="20262">
+                  </div>
+                  <div class="col-md-4 col-6">
+                    <label class="form-label fw-bold small mb-1">Judul Kaldik</label>
+                    <input type="text" class="form-control form-control-sm" id="kaldik_judul" placeholder="Kalender Pendidikan Semester Genap 2026/2027">
+                  </div>
+                  <div class="col-md-3 col-6">
+                    <label class="form-label fw-bold small mb-1">Tanggal Mulai KBM</label>
+                    <input type="date" class="form-control form-control-sm fw-semibold" id="kaldik_tgl_mulai" value="${curYear}-07-13">
+                  </div>
+                  <div class="col-md-3 col-6">
+                    <label class="form-label fw-bold small mb-1"><span class="badge bg-success me-1">1</span> Target Total Pertemuan KBM</label>
+                    <input type="number" class="form-control form-control-sm fw-bold text-success" id="kaldik_target_kbm" value="83" min="1" max="365">
+                  </div>
+                </div>
+
+                <!-- Langkah 2: Pilih Hari Libur Rutin TPQ -->
+                <div class="p-2 px-3 bg-light border rounded mb-3">
+                  <label class="form-label fw-bold small mb-2 d-block">
+                    <span class="badge bg-danger me-1">2</span> Pilih Hari Libur Rutin TPQ (Setiap Pekan)
+                  </label>
+                  <div class="d-flex flex-wrap gap-3">
+                    ${KALDIK_NAMA_HARI.map((h, idx) => `
+                      <div class="form-check form-check-inline m-0">
+                        <input class="form-check-input kaldik-chk-libur" type="checkbox" id="kaldik_libur_${idx}" value="${idx}" ${idx === 0 || idx === 6 ? 'checked' : ''}>
+                        <label class="form-check-label small fw-semibold ${idx === 0 ? 'text-danger' : ''}" for="kaldik_libur_${idx}">${h}</label>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="kaldik_ikut_nasional" checked>
+                    <label class="form-check-label small" for="kaldik_ikut_nasional">
+                      Otomatis liburkan pada tanggal merah <strong>PHBN &amp; PHBI</strong> dari Kalender Nasional
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Langkah 3: Kegiatan Rutin yang Meliburkan TPQ -->
+                <div class="p-2 px-3 bg-light border rounded mb-3">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label fw-bold small mb-0">
+                      <span class="badge bg-warning text-dark me-1">3</span> Hari Kegiatan Rutin yang Meliburkan TPQ
+                    </label>
+                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 small" onclick="tambahBarisKegiatanRutinKaldik()">
+                      <i class="fas fa-plus me-1"></i> Tambah Kegiatan Rutin
+                    </button>
+                  </div>
+                  <div id="kaldik_routine_list"></div>
+                </div>
+
+                <!-- Langkah 4: Rentang Tanggal Libur Custom TPQ -->
+                <div class="p-2 px-3 bg-light border rounded mb-3">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label fw-bold small mb-0">
+                      <span class="badge bg-purple me-1">4</span> Rentang Tanggal Libur / Kegiatan Custom TPQ (Libur Semester, Ramadhan, Hari Raya, Ujian)
+                    </label>
+                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 small" onclick="tambahBarisRentangLiburKaldik()">
+                      <i class="fas fa-plus me-1"></i> Tambah Rentang Tanggal
+                    </button>
+                  </div>
+                  <div id="kaldik_custom_range_list"></div>
+                </div>
+
+                <!-- Langkah 5: Generate & Simpan -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <button type="button" class="btn btn-primary fw-bold shadow-sm" onclick="klikGenerateKaldik()">
+                    <i class="fas fa-bolt me-1"></i> 5. Generate Kaldik Sekarang
+                  </button>
+                  <div class="d-flex flex-wrap align-items-center gap-3">
+                    <div class="form-check small mb-0">
+                      <input class="form-check-input" type="checkbox" id="kaldik_sync_tm">
+                      <label class="form-check-label" for="kaldik_sync_tm">Sinkronkan Total KBM ke <strong>Tatap Muka Bupres</strong></label>
+                    </div>
+                    <button type="button" class="btn btn-success fw-bold shadow-sm" id="btn_simpan_kaldik" onclick="simpanKaldikKeServer()">
+                      <i class="fas fa-save me-1"></i> Simpan Kaldik ke Database
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>` : ''}
+
+          <!-- HASIL VISUAL KALENDER KBM -->
+          <div id="kaldik_kbm_workspace">
+            <div class="text-center py-5 text-muted border rounded bg-light">
+              <div class="spinner-border text-success mb-2"></div>
+              <div class="small">Memuat Kalender Pendidikan TPQ...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: KALENDER NASIONAL (PHBN & PHBI) -->
+        <div class="tab-pane fade" id="tabKalenderNasional">
+          <div class="card border-0 shadow-sm bg-light mb-3">
+            <div class="card-body p-3">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-2 col-6">
+                  <label class="form-label fw-bold small mb-1">Pilih Tahun</label>
+                  <select class="form-select form-select-sm fw-bold" id="kalnas_tahun" onchange="renderKalenderNasionalTab()">
+                    ${[curYear - 1, curYear, curYear + 1, curYear + 2].map(y => `<option value="${y}" ${y === curYear ? 'selected' : ''}>${y}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="col-md-2 col-6">
+                  <label class="form-label fw-bold small mb-1">Kategori</label>
+                  <select class="form-select form-select-sm" id="kalnas_kat" onchange="renderKalenderNasionalTab()">
+                    <option value="ALL">Semua (PHBN &amp; PHBI)</option>
+                    <option value="PHBN">PHBN Saja</option>
+                    <option value="PHBI">PHBI Saja</option>
+                  </select>
+                </div>
+                <div class="col-md-8 col-12 d-flex flex-wrap gap-2 justify-content-md-end">
+                  ${isAdmin ? `
+                  <button type="button" class="btn btn-sm btn-outline-success fw-semibold" onclick="imporPresetPhbnPhbiTahunIni()">
+                    <i class="fas fa-cloud-download-alt me-1"></i> Impor Preset PHBN &amp; PHBI Tahun Ini
+                  </button>
+                  <button type="button" class="btn btn-sm btn-primary fw-semibold" onclick="bukaModalKalenderNasional(null)">
+                    <i class="fas fa-plus me-1"></i> Tambah Tanggal Merah / PHBI
+                  </button>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="kalnas_workspace"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (isAdmin) {
+    renderRoutineInputsKaldik();
+    renderCustomRangeInputsKaldik();
+  }
+
+  muatAwalDataKalender();
+}
+
+function muatAwalDataKalender() {
+  // 1. Ambil Config (Tahun Ajaran aktif), Kalender Nasional, dan Daftar Kaldik tersimpan secara paralel
+  let doneCount = 0;
+  let activeTaConfig = '20262';
+  const checkFinish = () => {
+    doneCount++;
+    if (doneCount < 3) return;
+    populateSavedKaldikDropdown(activeTaConfig);
+  };
+
+  google.script.run.withSuccessHandler(function(cfg) {
+    if (cfg && (cfg.TAHUN_AJARAN || cfg.tahun_ajaran)) {
+      activeTaConfig = String(cfg.TAHUN_AJARAN || cfg.tahun_ajaran).trim();
+      const taEl = document.getElementById('kaldik_ta');
+      if (taEl) taEl.value = activeTaConfig;
+    }
+    checkFinish();
+  }).withFailureHandler(checkFinish).getConfig();
+
+  google.script.run.withSuccessHandler(function(res) {
+    _kaldikNasionalAll = (res && res.data) ? res.data : [];
+    checkFinish();
+  }).withFailureHandler(checkFinish).getKalenderNasional('');
+
+  google.script.run.withSuccessHandler(function(res) {
+    _kaldikDaftarSaved = (res && res.data) ? res.data : [];
+    checkFinish();
+  }).withFailureHandler(checkFinish).getDaftarKalenderKBM();
+}
+
+function populateSavedKaldikDropdown(defaultTa) {
+  const sel = document.getElementById('kaldik_saved_select');
+  if (sel) {
+    if (_kaldikDaftarSaved.length === 0) {
+      sel.innerHTML = '<option value="">-- Belum ada Kaldik tersimpan --</option>';
+    } else {
+      sel.innerHTML = '<option value="">-- Pilih Kaldik Tersimpan --</option>' +
+        _kaldikDaftarSaved.map(item =>
+          `<option value="${item.tahun_ajaran}">TA ${item.tahun_ajaran} — ${item.judul || 'Kaldik'} (${item.total_kbm} KBM)</option>`
+        ).join('');
+    }
+  }
+
+  // Otomatis muat Kaldik untuk TA aktif jika ada, atau Kaldik terbaru
+  if (_kaldikDaftarSaved.length > 0) {
+    const match = _kaldikDaftarSaved.find(x => x.tahun_ajaran === defaultTa) || _kaldikDaftarSaved[_kaldikDaftarSaved.length - 1];
+    if (sel) sel.value = match.tahun_ajaran;
+    pilihKaldikTersimpan(match.tahun_ajaran);
+  } else {
+    const ws = document.getElementById('kaldik_kbm_workspace');
+    if (ws) {
+      ws.innerHTML = `
+        <div class="text-center py-5 border rounded bg-light text-muted">
+          <i class="fas fa-calendar-plus fa-3x mb-3 text-success opacity-50"></i>
+          <h6 class="fw-bold text-dark">Belum Ada Kalender KBM Tersimpan</h6>
+          <p class="small mb-0">${isAdminKalender()
+            ? 'Atur target pertemuan, hari libur, dan rentang libur di atas lalu klik <strong>"5. Generate Kaldik Sekarang"</strong>.'
+            : 'Admin TPQ belum menerbitkan Kalender Pendidikan untuk semester ini.'}</p>
+        </div>
+      `;
+    }
+  }
+}
+
+function pilihKaldikTersimpan(ta) {
+  if (!ta) return;
+  const ws = document.getElementById('kaldik_kbm_workspace');
+  if (ws) {
+    ws.innerHTML = '<div class="text-center py-5 border rounded bg-white"><div class="spinner-border text-success mb-2"></div><div class="small text-muted">Memuat Kalender KBM TA ' + ta + '...</div></div>';
+  }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.success || !res.found || !res.data) {
+        if (ws) ws.innerHTML = '<div class="alert alert-info">Kalender KBM untuk TA ' + ta + ' tidak ditemukan.</div>';
+        return;
+      }
+      const d = res.data;
+      _kaldikState = {
+        tahun_ajaran: d.tahun_ajaran,
+        judul: d.judul,
+        tgl_mulai: d.tgl_mulai,
+        tgl_selesai: d.tgl_selesai,
+        target_kbm: d.target_kbm,
+        config: d.config || {},
+        events: d.events || {},
+        isDirty: false
+      };
+
+      // Isi kembali form generator untuk Admin
+      if (isAdminKalender()) {
+        if (document.getElementById('kaldik_ta')) document.getElementById('kaldik_ta').value = d.tahun_ajaran || '';
+        if (document.getElementById('kaldik_judul')) document.getElementById('kaldik_judul').value = d.judul || '';
+        if (document.getElementById('kaldik_tgl_mulai') && d.tgl_mulai) document.getElementById('kaldik_tgl_mulai').value = d.tgl_mulai;
+        if (document.getElementById('kaldik_target_kbm') && d.target_kbm) document.getElementById('kaldik_target_kbm').value = d.target_kbm;
+
+        const cfg = d.config || {};
+        if (Array.isArray(cfg.hariLiburRutin)) {
+          document.querySelectorAll('.kaldik-chk-libur').forEach(chk => {
+            chk.checked = cfg.hariLiburRutin.includes(Number(chk.value));
+          });
+        }
+        if (document.getElementById('kaldik_ikut_nasional') && cfg.ikutKalenderNasional !== undefined) {
+          document.getElementById('kaldik_ikut_nasional').checked = !!cfg.ikutKalenderNasional;
+        }
+        if (Array.isArray(cfg.kegiatanRutinList)) {
+          _kaldikRoutineRows = cfg.kegiatanRutinList.map(r => Object.assign({}, r));
+          renderRoutineInputsKaldik();
+        }
+        if (Array.isArray(cfg.rentangLiburList)) {
+          _kaldikCustomRangeRows = cfg.rentangLiburList.map(r => Object.assign({}, r));
+          renderCustomRangeInputsKaldik();
+        }
+      }
+
+      renderWorkspaceKaldikKBM();
+    })
+    .withFailureHandler(function(err) {
+      if (ws) ws.innerHTML = `<div class="alert alert-danger">Gagal memuat Kaldik: ${err.message || err}</div>`;
+    })
+    .getKalenderKBM(ta);
+}
+
+// =========================================================
+// ===== FORM INPUT GENERATOR (LANGKAH 3 & 4) ==============
+// =========================================================
+
+function renderRoutineInputsKaldik() {
+  const box = document.getElementById('kaldik_routine_list');
+  if (!box) return;
+  if (_kaldikRoutineRows.length === 0) {
+    box.innerHTML = '<div class="small text-muted fst-italic">Belum ada kegiatan rutin meliburkan. Klik "+ Tambah Kegiatan Rutin" untuk menambahkan.</div>';
+    return;
+  }
+  box.innerHTML = _kaldikRoutineRows.map((r, idx) => `
+    <div class="row g-2 align-items-center mb-2">
+      <div class="col-auto">
+        <input class="form-check-input" type="checkbox" ${r.aktif ? 'checked' : ''} onchange="_kaldikRoutineRows[${idx}].aktif = this.checked" title="Aktifkan aturan ini">
+      </div>
+      <div class="col-md-4 col-10">
+        <input type="text" class="form-control form-control-sm" value="${(r.nama || '').replace(/"/g, '&quot;')}" placeholder="Nama kegiatan rutin..." oninput="_kaldikRoutineRows[${idx}].nama = this.value">
+      </div>
+      <div class="col-md-3 col-6">
+        <select class="form-select form-select-sm" onchange="_kaldikRoutineRows[${idx}].hari = Number(this.value)">
+          ${KALDIK_NAMA_HARI.map((h, dIdx) => `<option value="${dIdx}" ${Number(r.hari) === dIdx ? 'selected' : ''}>Setiap Hari ${h}</option>`).join('')}
+        </select>
+      </div>
+      <div class="col-md-3 col-5">
+        <select class="form-select form-select-sm" onchange="_kaldikRoutineRows[${idx}].pekan = this.value">
+          <option value="LAST" ${r.pekan === 'LAST' ? 'selected' : ''}>Akhir Bulan (Terakhir)</option>
+          <option value="1" ${String(r.pekan) === '1' ? 'selected' : ''}>Pekan ke-1</option>
+          <option value="2" ${String(r.pekan) === '2' ? 'selected' : ''}>Pekan ke-2</option>
+          <option value="3" ${String(r.pekan) === '3' ? 'selected' : ''}>Pekan ke-3</option>
+          <option value="4" ${String(r.pekan) === '4' ? 'selected' : ''}>Pekan ke-4</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="_kaldikRoutineRows.splice(${idx},1); renderRoutineInputsKaldik();" title="Hapus"><i class="fas fa-times"></i></button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function tambahBarisKegiatanRutinKaldik() {
+  _kaldikRoutineRows.push({ aktif: true, nama: 'Kegiatan Rutin TPQ', hari: 5, pekan: 'LAST' });
+  renderRoutineInputsKaldik();
+}
+
+function renderCustomRangeInputsKaldik() {
+  const box = document.getElementById('kaldik_custom_range_list');
+  if (!box) return;
+  if (_kaldikCustomRangeRows.length === 0) {
+    box.innerHTML = '<div class="small text-muted fst-italic">Belum ada rentang libur custom. Klik "+ Tambah Rentang Tanggal" (mis. Libur Ramadhan, Libur Semester, Ujian).</div>';
+    return;
+  }
+  box.innerHTML = _kaldikCustomRangeRows.map((r, idx) => `
+    <div class="row g-2 align-items-center mb-2">
+      <div class="col-md-2 col-6">
+        <input type="date" class="form-control form-control-sm" value="${r.mulai || ''}" onchange="_kaldikCustomRangeRows[${idx}].mulai = this.value" title="Tanggal Mulai">
+      </div>
+      <div class="col-md-2 col-6">
+        <input type="date" class="form-control form-control-sm" value="${r.selesai || ''}" onchange="_kaldikCustomRangeRows[${idx}].selesai = this.value" title="Tanggal Selesai">
+      </div>
+      <div class="col-md-4 col-7">
+        <input type="text" class="form-control form-control-sm" value="${(r.nama || '').replace(/"/g, '&quot;')}" placeholder="Keterangan (mis. Libur Ramadhan / Semester)" oninput="_kaldikCustomRangeRows[${idx}].nama = this.value">
+      </div>
+      <div class="col-md-3 col-4">
+        <select class="form-select form-select-sm" onchange="_kaldikCustomRangeRows[${idx}].tipe = this.value; _kaldikCustomRangeRows[${idx}].meliburkan = (this.value !== 'AGENDA_KBM');">
+          <option value="LIBUR_CUSTOM" ${r.tipe !== 'UJIAN' && r.tipe !== 'AGENDA_KBM' ? 'selected' : ''}>Libur Khusus (Non-KBM)</option>
+          <option value="UJIAN" ${r.tipe === 'UJIAN' ? 'selected' : ''}>Ujian / Munaqosyah (Non-KBM)</option>
+          <option value="AGENDA_KBM" ${r.tipe === 'AGENDA_KBM' ? 'selected' : ''}>Agenda (Tetap Hitung KBM)</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="_kaldikCustomRangeRows.splice(${idx},1); renderCustomRangeInputsKaldik();" title="Hapus"><i class="fas fa-times"></i></button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function tambahBarisRentangLiburKaldik() {
+  const defaultMulai = document.getElementById('kaldik_tgl_mulai')?.value || kaldikFormatDateISO(new Date());
+  _kaldikCustomRangeRows.push({
+    mulai: defaultMulai,
+    selesai: defaultMulai,
+    nama: 'Libur Khusus TPQ',
+    tipe: 'LIBUR_CUSTOM',
+    meliburkan: true
+  });
+  renderCustomRangeInputsKaldik();
+}
+
+function klikGenerateKaldik() {
+  const ta = document.getElementById('kaldik_ta')?.value.trim() || '20262';
+  const judul = document.getElementById('kaldik_judul')?.value.trim() || ('Kalender Pendidikan TA ' + ta);
+  const tglMulai = document.getElementById('kaldik_tgl_mulai')?.value || '';
+  const targetKbm = parseInt(document.getElementById('kaldik_target_kbm')?.value, 10) || 83;
+  const ikutNasional = !!document.getElementById('kaldik_ikut_nasional')?.checked;
+
+  const hariLiburRutin = [];
+  document.querySelectorAll('.kaldik-chk-libur:checked').forEach(chk => {
+    hariLiburRutin.push(Number(chk.value));
+  });
+
+  if (!tglMulai) {
+    showToast('Tanggal Mulai KBM wajib diisi!', 'warning');
+    return;
+  }
+
+  try {
+    const liburMap = buildLiburNasionalLookupMap(_kaldikNasionalAll, true);
+    const res = generateKaldikEngine({
+      tglMulai,
+      targetKbm,
+      hariLiburRutin,
+      kegiatanRutinList: _kaldikRoutineRows,
+      rentangLiburList: _kaldikCustomRangeRows,
+      ikutKalenderNasional: ikutNasional,
+      liburNasionalMap: liburMap
+    });
+
+    _kaldikState = {
+      tahun_ajaran: ta,
+      judul: judul,
+      tgl_mulai: res.tglMulai,
+      tgl_selesai: res.tglSelesai,
+      target_kbm: res.targetKbm,
+      config: {
+        hariLiburRutin,
+        ikutKalenderNasional: ikutNasional,
+        kegiatanRutinList: _kaldikRoutineRows.map(r => Object.assign({}, r)),
+        rentangLiburList: _kaldikCustomRangeRows.map(r => Object.assign({}, r))
+      },
+      events: res.events,
+      isDirty: true
+    };
+
+    renderWorkspaceKaldikKBM();
+    showToast(`Kaldik berhasil di-generate: ${res.totalKbm} pertemuan KBM (${kaldikFormatIndo(res.tglMulai)} s.d. ${kaldikFormatIndo(res.tglSelesai)})`, 'success');
+  } catch (err) {
+    showToast('Gagal generate Kaldik: ' + err.message, 'error');
+  }
+}
+
+// =========================================================
+// ===== RENDER VISUAL KALENDER KBM & EDIT REAL-TIME =======
+// =========================================================
+
+function getMonthsSpan(startIso, endIso) {
+  const s = kaldikParseISO(startIso);
+  const e = kaldikParseISO(endIso);
+  if (!s || !e) return [];
+  const months = [];
+  let y = s.getFullYear();
+  let m = s.getMonth();
+  const endY = e.getFullYear();
+  const endM = e.getMonth();
+  let guard = 0;
+  while ((y < endY || (y === endY && m <= endM)) && guard < 24) {
+    months.push({ year: y, month: m, ym: `${y}-${kaldikPad2(m + 1)}` });
+    m++;
+    if (m > 11) { m = 0; y++; }
+    guard++;
+  }
+  return months;
+}
+
+function buildMonthGridHtml(year, month, events, liburFallbackMap, allowClick, kbmCountBulan) {
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  let cellsHtml = '';
+  let day = 1;
+
+  for (let row = 0; row < 6; row++) {
+    if (day > daysInMonth) break;
+    cellsHtml += '<tr>';
+    for (let col = 0; col < 7; col++) {
+      if ((row === 0 && col < firstDay) || day > daysInMonth) {
+        cellsHtml += '<td style="background:#fafafa;"></td>';
+      } else {
+        const iso = `${year}-${kaldikPad2(month + 1)}-${kaldikPad2(day)}`;
+        const ev = events[iso];
+        const fallbackNas = !ev && liburFallbackMap ? liburFallbackMap[iso] : null;
+        let bg = '#ffffff';
+        let color = col === 0 ? '#dc3545' : '#212529';
+        let tagText = '';
+        let titleTip = kaldikFormatIndoHari(iso);
+
+        if (ev) {
+          const meta = KALDIK_TIPE_META[ev.tipe] || KALDIK_TIPE_META.KBM;
+          bg = meta.bg;
+          color = meta.color;
+          tagText = ev.tipe === 'KBM' ? 'KBM' : (ev.label || meta.label);
+          titleTip += ` — ${ev.label || meta.label} (${ev.hitungKbm ? 'Dihitung KBM' : 'Non-KBM'})`;
+        } else if (fallbackNas) {
+          bg = '#fff5f5';
+          color = '#b02a37';
+          tagText = fallbackNas.nama;
+          titleTip += ` — ${fallbackNas.nama} (Di luar rentang KBM)`;
+        } else {
+          bg = '#f8f9fa';
+          color = col === 0 ? '#e57373' : '#adb5bd';
+        }
+
+        const clickAttr = allowClick ? `class="kaldik-cell-clickable" onclick="bukaModalEditTanggalKaldik('${iso}')"` : '';
+        cellsHtml += `
+          <td ${clickAttr} style="background:${bg}; color:${color};" title="${titleTip.replace(/"/g, '&quot;')}">
+            <div class="kaldik-day-num">${day}</div>
+            ${tagText ? `<div class="kaldik-day-tag">${tagText}</div>` : ''}
+          </td>
+        `;
+        day++;
+      }
+    }
+    cellsHtml += '</tr>';
+  }
+
+  return `
+    <div class="kaldik-month-card shadow-sm h-100">
+      <div class="kaldik-month-hdr">
+        <span>${KALDIK_NAMA_BULAN[month]} ${year}</span>
+        ${kbmCountBulan !== null && kbmCountBulan !== undefined
+          ? `<span class="badge bg-white text-success">${kbmCountBulan} KBM</span>`
+          : ''}
+      </div>
+      <table class="kaldik-grid">
+        <thead>
+          <tr>
+            ${KALDIK_NAMA_HARI_SHORT.map((h, i) => `<th class="${i === 0 ? 'kaldik-ahad' : ''}">${h}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>${cellsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderWorkspaceKaldikKBM() {
+  const ws = document.getElementById('kaldik_kbm_workspace');
+  if (!ws) return;
+
+  const events = _kaldikState.events || {};
+  const stats = hitungStatistikKaldik(events);
+  const startIso = _kaldikState.tgl_mulai || stats.minIso;
+  const endIso = stats.maxIso || _kaldikState.tgl_selesai || startIso;
+  const months = getMonthsSpan(startIso, endIso);
+  const isAdmin = isAdminKalender();
+  const liburFallbackMap = buildLiburNasionalLookupMap(_kaldikNasionalAll, true);
+
+  // Kumpulkan daftar hari penting (PHBN, PHBI, Kegiatan Rutin, Libur Custom, Ujian, Agenda)
+  const importantList = Object.keys(events).sort()
+    .map(iso => ({ iso, ...events[iso] }))
+    .filter(x => x.tipe !== 'KBM' && x.tipe !== 'LIBUR_RUTIN');
+
+  const diffTarget = stats.totalKbm - (Number(_kaldikState.target_kbm) || 0);
+  const diffLabel = _kaldikState.target_kbm
+    ? (diffTarget === 0
+        ? '<span class="badge bg-success ms-1">Pas Target</span>'
+        : `<span class="badge ${diffTarget > 0 ? 'bg-info text-dark' : 'bg-warning text-dark'} ms-1">${diffTarget > 0 ? '+' + diffTarget : diffTarget} dari target ${_kaldikState.target_kbm}</span>`)
+    : '';
+
+  ws.innerHTML = `
+    ${_kaldikState.isDirty && isAdmin ? `
+    <div class="alert alert-warning py-2 small d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <span><i class="fas fa-exclamation-triangle me-1"></i> Ada perubahan pada Kaldik yang <strong>belum disimpan</strong> ke Google Sheets.</span>
+      <button type="button" class="btn btn-sm btn-success fw-bold" onclick="simpanKaldikKeServer()"><i class="fas fa-save me-1"></i> Simpan Sekarang</button>
+    </div>` : ''}
+
+    <!-- KPI Real-Time -->
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-lg-3">
+        <div class="bg-white border border-start border-4 border-success rounded shadow-sm px-3 py-2 h-100">
+          <div class="text-muted fw-semibold" style="font-size:0.78rem;">Total Pertemuan KBM (Real-time)</div>
+          <div class="fs-3 fw-bold text-success lh-sm">${stats.totalKbm} ${diffLabel}</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="bg-white border border-start border-4 border-primary rounded shadow-sm px-3 py-2 h-100">
+          <div class="text-muted fw-semibold" style="font-size:0.78rem;">Periode KBM (TA ${_kaldikState.tahun_ajaran})</div>
+          <div class="fw-bold text-primary small mt-1">${kaldikFormatIndo(startIso)}<br>s.d. ${kaldikFormatIndo(endIso)}</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="bg-white border border-start border-4 border-danger rounded shadow-sm px-3 py-2 h-100">
+          <div class="text-muted fw-semibold" style="font-size:0.78rem;">Libur PHBN &amp; PHBI</div>
+          <div class="fs-4 fw-bold text-danger lh-sm">${stats.totalPhbn + stats.totalPhbi} <small class="fs-6 text-muted fw-normal">(${stats.totalPhbn} PHBN &bull; ${stats.totalPhbi} PHBI)</small></div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="bg-white border border-start border-4 border-warning rounded shadow-sm px-3 py-2 h-100">
+          <div class="text-muted fw-semibold" style="font-size:0.78rem;">Kegiatan Rutin &amp; Libur Khusus</div>
+          <div class="fs-4 fw-bold text-warning lh-sm">${stats.totalRutin + stats.totalCustom + stats.totalUjian} <small class="fs-6 text-muted fw-normal">(${stats.totalRutin} rutin &bull; ${stats.totalCustom} libur)</small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legenda Warna -->
+    <div class="d-flex flex-wrap align-items-center gap-3 small mb-3 p-2 px-3 bg-light border rounded">
+      <strong>Legenda:</strong>
+      <span><span class="kaldik-legend-dot" style="background:#e8f5e9;"></span>KBM Aktif</span>
+      <span><span class="kaldik-legend-dot" style="background:#f8d7da;"></span>Libur Rutin</span>
+      <span><span class="kaldik-legend-dot" style="background:#dc3545;"></span>PHBN</span>
+      <span><span class="kaldik-legend-dot" style="background:#198754;"></span>PHBI</span>
+      <span><span class="kaldik-legend-dot" style="background:#fff3cd;"></span>Kegiatan Rutin</span>
+      <span><span class="kaldik-legend-dot" style="background:#f3e5f5;"></span>Libur Khusus TPQ</span>
+      <span><span class="kaldik-legend-dot" style="background:#cff4fc;"></span>Ujian (Non-KBM)</span>
+      <span><span class="kaldik-legend-dot" style="background:#e3f2fd;"></span>Agenda (KBM)</span>
+      ${isAdmin ? '<span class="ms-auto text-primary fw-semibold"><i class="fas fa-hand-pointer me-1"></i>Klik tanggal untuk ubah manual</span>' : ''}
+    </div>
+
+    <!-- Grid Kalender Multi-Bulan -->
+    <div class="row g-3 mb-4">
+      ${months.map(mo => {
+        const kbmBln = stats.perBulan[mo.ym] ? stats.perBulan[mo.ym].kbm : 0;
+        return `<div class="col-xl-4 col-md-6 col-12">${buildMonthGridHtml(mo.year, mo.month, events, liburFallbackMap, isAdmin, kbmBln)}</div>`;
+      }).join('')}
+    </div>
+
+    <!-- Daftar Hari Libur & Agenda TPQ -->
+    <div class="card border shadow-sm">
+      <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold"><i class="fas fa-list-alt text-primary me-1"></i> Daftar Hari Libur (PHBN/PHBI), Kegiatan Rutin &amp; Agenda TPQ</h6>
+        <span class="badge bg-secondary">${importantList.length} tanggal</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive" style="max-height:320px; overflow-y:auto;">
+          <table class="table table-bordered table-sm table-hover align-middle mb-0" style="font-size:0.84rem;">
+            <thead class="table-light text-center sticky-top">
+              <tr>
+                <th style="width:45px;">No</th>
+                <th style="width:190px;">Hari &amp; Tanggal</th>
+                <th style="width:140px;">Kategori</th>
+                <th class="text-start">Keterangan / Nama Kegiatan</th>
+                <th style="width:95px;">Hitung KBM</th>
+                ${isAdmin ? '<th style="width:70px;">Edit</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${importantList.length === 0
+                ? `<tr><td colspan="${isAdmin ? 6 : 5}" class="text-center text-muted py-3">Tidak ada hari libur/agenda khusus pada rentang Kaldik ini.</td></tr>`
+                : importantList.map((it, idx) => {
+                    const m = KALDIK_TIPE_META[it.tipe] || KALDIK_TIPE_META.LIBUR_CUSTOM;
+                    return `
+                      <tr>
+                        <td class="text-center text-muted">${idx + 1}</td>
+                        <td class="fw-semibold">${kaldikFormatIndoHari(it.iso)}</td>
+                        <td class="text-center"><span class="badge ${m.badge}">${m.label}</span></td>
+                        <td>${it.label || '-'}</td>
+                        <td class="text-center">${it.hitungKbm ? '<span class="badge bg-success">Ya (+1)</span>' : '<span class="badge bg-secondary">Tidak</span>'}</td>
+                        ${isAdmin ? `<td class="text-center"><button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" onclick="bukaModalEditTanggalKaldik('${it.iso}')"><i class="fas fa-edit"></i></button></td>` : ''}
+                      </tr>
+                    `;
+                  }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================
+// ===== MODAL EDIT MANUAL TANGGAL KALDIK (REAL-TIME) ======
+// =========================================================
+
+function ensureModalEditTanggalKaldik() {
+  if (document.getElementById('modalEditTglKaldik')) return;
+  const div = document.createElement('div');
+  div.id = 'modalEditTglKaldik';
+  div.className = 'modal fade';
+  div.tabIndex = -1;
+  div.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-success text-white py-2">
+          <h6 class="modal-title fw-bold"><i class="fas fa-calendar-day me-2"></i>Ubah Status Tanggal Kaldik</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="edit_kaldik_iso">
+          <div class="alert alert-light border py-2 mb-3 fw-bold text-primary" id="edit_kaldik_tgl_label"></div>
+          <div class="mb-3">
+            <label class="form-label fw-bold small">Status Hari</label>
+            <select class="form-select" id="edit_kaldik_tipe" onchange="onChangeEditKaldikTipe()">
+              <option value="KBM">KBM Aktif (Dihitung +1 Pertemuan KBM)</option>
+              <option value="AGENDA_KBM">Agenda TPQ — Tetap Masuk KBM (+1 Pertemuan)</option>
+              <option value="LIBUR_RUTIN">Libur Rutin TPQ (Tidak Dihitung KBM)</option>
+              <option value="PHBN">Libur PHBN / Nasional (Tidak Dihitung KBM)</option>
+              <option value="PHBI">Libur PHBI / Hari Besar Islam (Tidak Dihitung KBM)</option>
+              <option value="KEGIATAN_RUTIN">Kegiatan Rutin TPQ / Libur (Tidak Dihitung KBM)</option>
+              <option value="LIBUR_CUSTOM">Libur Khusus TPQ (Tidak Dihitung KBM)</option>
+              <option value="UJIAN">Ujian / Munaqosyah (Non-KBM)</option>
+              <option value="REMOVE">Hapus dari Rentang Kaldik (Kosongkan)</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-bold small">Keterangan / Nama Kegiatan</label>
+            <input type="text" class="form-control" id="edit_kaldik_label" placeholder="Contoh: KBM Aktif / Ujian Semester / Libur Tambahan">
+          </div>
+          <div class="small text-muted">Total Pertemuan KBM akan otomatis terhitung ulang secara <strong>real-time</strong>.</div>
+        </div>
+        <div class="modal-footer py-2 bg-light">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-sm btn-success fw-bold" onclick="simpanEditTanggalKaldik()"><i class="fas fa-check me-1"></i> Terapkan</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(div);
+}
+
+function bukaModalEditTanggalKaldik(iso) {
+  if (!isAdminKalender()) return;
+  ensureModalEditTanggalKaldik();
+  const ev = (_kaldikState.events || {})[iso];
+  document.getElementById('edit_kaldik_iso').value = iso;
+  document.getElementById('edit_kaldik_tgl_label').textContent = kaldikFormatIndoHari(iso);
+  document.getElementById('edit_kaldik_tipe').value = ev ? ev.tipe : 'KBM';
+  document.getElementById('edit_kaldik_label').value = ev ? (ev.label || '') : 'KBM Aktif';
+
+  const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditTglKaldik'));
+  modal.show();
+}
+
+function onChangeEditKaldikTipe() {
+  const tipe = document.getElementById('edit_kaldik_tipe').value;
+  const labelEl = document.getElementById('edit_kaldik_label');
+  if (!labelEl) return;
+  const meta = KALDIK_TIPE_META[tipe];
+  if (meta && (!labelEl.value.trim() || Object.values(KALDIK_TIPE_META).some(m => m.label === labelEl.value.trim()))) {
+    labelEl.value = meta.label;
+  }
+}
+
+function simpanEditTanggalKaldik() {
+  const iso = document.getElementById('edit_kaldik_iso').value;
+  const tipe = document.getElementById('edit_kaldik_tipe').value;
+  const label = document.getElementById('edit_kaldik_label').value.trim();
+
+  if (tipe === 'REMOVE') {
+    delete _kaldikState.events[iso];
+  } else {
+    const meta = KALDIK_TIPE_META[tipe] || KALDIK_TIPE_META.KBM;
+    _kaldikState.events[iso] = {
+      tipe: tipe,
+      label: label || meta.label,
+      hitungKbm: meta.hitungKbm
+    };
+  }
+  _kaldikState.isDirty = true;
+
+  // Perbarui tgl_mulai & tgl_selesai mengikuti rentang events terbaru
+  const stats = hitungStatistikKaldik(_kaldikState.events);
+  if (stats.minIso) _kaldikState.tgl_mulai = stats.minIso;
+  if (stats.maxIso) _kaldikState.tgl_selesai = stats.maxIso;
+
+  const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditTglKaldik'));
+  if (modal) modal.hide();
+
+  renderWorkspaceKaldikKBM();
+}
+
+function simpanKaldikKeServer() {
+  const events = _kaldikState.events || {};
+  if (Object.keys(events).length === 0) {
+    showToast('Belum ada Kaldik yang di-generate untuk disimpan.', 'warning');
+    return;
+  }
+
+  const ta = document.getElementById('kaldik_ta')?.value.trim() || _kaldikState.tahun_ajaran || '20262';
+  const judul = document.getElementById('kaldik_judul')?.value.trim() || _kaldikState.judul || ('Kalender Pendidikan TA ' + ta);
+  const targetKbm = parseInt(document.getElementById('kaldik_target_kbm')?.value, 10) || _kaldikState.target_kbm || 0;
+  const syncTatapMuka = !!document.getElementById('kaldik_sync_tm')?.checked;
+  const stats = hitungStatistikKaldik(events);
+
+  const payload = {
+    tahun_ajaran: ta,
+    judul: judul,
+    tgl_mulai: _kaldikState.tgl_mulai || stats.minIso,
+    tgl_selesai: _kaldikState.tgl_selesai || stats.maxIso,
+    target_kbm: targetKbm,
+    total_kbm: stats.totalKbm,
+    config: _kaldikState.config || {},
+    events: events,
+    syncTatapMuka: syncTatapMuka,
+    updated_by: (typeof currentUser !== 'undefined' && currentUser) ? (currentUser.nama || currentUser.username) : 'Admin'
+  };
+
+  showLoading('Menyimpan Kalender Pendidikan ke Google Sheets...');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      hideLoading();
+      if (res && res.success) {
+        _kaldikState.tahun_ajaran = ta;
+        _kaldikState.judul = judul;
+        _kaldikState.isDirty = false;
+        Swal.fire('Berhasil!', res.message, 'success');
+        // Refresh daftar Kaldik tersimpan
+        google.script.run.withSuccessHandler(function(rList) {
+          _kaldikDaftarSaved = (rList && rList.data) ? rList.data : [];
+          const sel = document.getElementById('kaldik_saved_select');
+          if (sel) {
+            sel.innerHTML = '<option value="">-- Pilih Kaldik Tersimpan --</option>' +
+              _kaldikDaftarSaved.map(item =>
+                `<option value="${item.tahun_ajaran}" ${item.tahun_ajaran === ta ? 'selected' : ''}>TA ${item.tahun_ajaran} — ${item.judul || 'Kaldik'} (${item.total_kbm} KBM)</option>`
+              ).join('');
+          }
+        }).getDaftarKalenderKBM();
+        renderWorkspaceKaldikKBM();
+      } else {
+        Swal.fire('Gagal', (res && res.message) || 'Gagal menyimpan Kaldik', 'error');
+      }
+    })
+    .withFailureHandler(function(err) {
+      hideLoading();
+      Swal.fire('Error', err.message || String(err), 'error');
+    })
+    .saveKalenderKBM(payload);
+}
+
+// =========================================================
+// ===== EXPORT EXCEL & CETAK KALDIK =======================
+// =========================================================
+
+function exportKaldikExcel() {
+  const events = _kaldikState.events || {};
+  const keys = Object.keys(events).sort();
+  if (keys.length === 0) {
+    Swal.fire('Info', 'Belum ada Kaldik untuk diexport.', 'info');
+    return;
+  }
+
+  const stats = hitungStatistikKaldik(events);
+  const sheetBulan = [
+    ['REKAP KALENDER PENDIDIKAN TPQ AL MABRUR'],
+    ['Tahun Ajaran', _kaldikState.tahun_ajaran, 'Total KBM', stats.totalKbm],
+    ['Periode', `${kaldikFormatIndo(_kaldikState.tgl_mulai)} s.d. ${kaldikFormatIndo(_kaldikState.tgl_selesai)}`],
+    [],
+    ['Bulan', 'Pertemuan KBM', 'Libur PHBN', 'Libur PHBI', 'Kegiatan Rutin', 'Libur Khusus', 'Ujian']
+  ];
+  Object.keys(stats.perBulan).sort().forEach(ym => {
+    const b = stats.perBulan[ym];
+    const [y, m] = ym.split('-');
+    sheetBulan.push([`${KALDIK_NAMA_BULAN[parseInt(m, 10) - 1]} ${y}`, b.kbm, b.phbn, b.phbi, b.rutin, b.custom, b.ujian]);
+  });
+  sheetBulan.push(['TOTAL', stats.totalKbm, stats.totalPhbn, stats.totalPhbi, stats.totalRutin, stats.totalCustom, stats.totalUjian]);
+
+  const sheetDetail = [
+    ['RINCIAN HARIAN KALENDER PENDIDIKAN TPQ AL MABRUR'],
+    [],
+    ['Tanggal', 'Hari', 'Kategori', 'Dihitung KBM', 'Keterangan']
+  ];
+  keys.forEach(iso => {
+    const ev = events[iso];
+    const d = kaldikParseISO(iso);
+    const meta = KALDIK_TIPE_META[ev.tipe] || { label: ev.tipe };
+    sheetDetail.push([iso, d ? KALDIK_NAMA_HARI[d.getDay()] : '-', meta.label, ev.hitungKbm ? 'YA' : 'TIDAK', ev.label || '-']);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet(sheetBulan);
+  ws1['!cols'] = [{ wch: 20 }, { wch: 15 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 14 }, { wch: 10 }];
+  const ws2 = XLSX.utils.aoa_to_sheet(sheetDetail);
+  ws2['!cols'] = [{ wch: 14 }, { wch: 10 }, { wch: 18 }, { wch: 14 }, { wch: 40 }];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Rekap Per Bulan');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Rincian Harian');
+  XLSX.writeFile(wb, `Kalender_Pendidikan_TPQ_${_kaldikState.tahun_ajaran || 'KBM'}.xlsx`);
+}
+
+function cetakKaldik() {
+  const events = _kaldikState.events || {};
+  if (Object.keys(events).length === 0) {
+    showToast('Belum ada Kaldik untuk dicetak.', 'warning');
+    return;
+  }
+
+  const stats = hitungStatistikKaldik(events);
+  const startIso = _kaldikState.tgl_mulai || stats.minIso;
+  const endIso = stats.maxIso || _kaldikState.tgl_selesai || startIso;
+  const months = getMonthsSpan(startIso, endIso);
+  const liburFallbackMap = buildLiburNasionalLookupMap(_kaldikNasionalAll, true);
+  const importantList = Object.keys(events).sort()
+    .map(iso => ({ iso, ...events[iso] }))
+    .filter(x => x.tipe !== 'KBM' && x.tipe !== 'LIBUR_RUTIN');
+
+  const html = `
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8">
+      <title>Kalender Pendidikan TPQ Al Mabrur - TA ${_kaldikState.tahun_ajaran}</title>
+      <style>
+        @page { size: 215mm 330mm portrait; margin: 8mm 10mm; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; font-size: 10.5px; }
+        .kop { text-align: center; border-bottom: 2px solid #198754; padding-bottom: 6px; margin-bottom: 10px; }
+        .kop h2 { margin: 0; font-size: 15px; color: #198754; text-transform: uppercase; }
+        .kop p { margin: 2px 0 0 0; font-size: 11px; color: #333; }
+        .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 9.5px; margin-bottom: 10px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px; background: #f8f9fa; }
+        .dot { display: inline-block; width: 10px; height: 10px; border: 1px solid #666; vertical-align: middle; margin-right: 3px; }
+        .months-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+        .kaldik-month-card { border: 1px solid #bbb; border-radius: 6px; overflow: hidden; break-inside: avoid; }
+        .kaldik-month-hdr { background: #198754; color: #fff; padding: 4px 8px; font-weight: bold; font-size: 10.5px; display: flex; justify-content: space-between; }
+        .kaldik-month-hdr .badge { background: #fff; color: #198754; padding: 1px 5px; border-radius: 4px; font-size: 9px; }
+        .kaldik-grid { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5px; }
+        .kaldik-grid th { background: #f1f3f5; border: 1px solid #ddd; padding: 2px; text-align: center; }
+        .kaldik-grid th.kaldik-ahad { color: #dc3545; }
+        .kaldik-grid td { border: 1px solid #ddd; height: 24px; padding: 1px 2px; vertical-align: top; }
+        .kaldik-day-num { font-weight: bold; font-size: 8.5px; }
+        .kaldik-day-tag { font-size: 6.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        table.agenda { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+        table.agenda th, table.agenda td { border: 1px solid #999; padding: 3px 6px; }
+        table.agenda th { background: #e8f5e9; text-align: left; }
+      </style>
+    </head>
+    <body>
+      <div class="kop">
+        <h2>${_kaldikState.judul || ('KALENDER PENDIDIKAN TPQ AL MABRUR — TA ' + _kaldikState.tahun_ajaran)}</h2>
+        <p>Periode: <strong>${kaldikFormatIndo(startIso)} s.d. ${kaldikFormatIndo(endIso)}</strong> &nbsp;|&nbsp; Total Pertemuan KBM Efektif: <strong>${stats.totalKbm} Pertemuan</strong></p>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:#e8f5e9;"></span>KBM Aktif</span>
+        <span><span class="dot" style="background:#f8d7da;"></span>Libur Rutin</span>
+        <span><span class="dot" style="background:#dc3545;"></span>PHBN</span>
+        <span><span class="dot" style="background:#198754;"></span>PHBI</span>
+        <span><span class="dot" style="background:#fff3cd;"></span>Kegiatan Rutin</span>
+        <span><span class="dot" style="background:#f3e5f5;"></span>Libur Khusus TPQ</span>
+        <span><span class="dot" style="background:#cff4fc;"></span>Ujian / Non-KBM</span>
+        <span><span class="dot" style="background:#e3f2fd;"></span>Agenda (KBM)</span>
+      </div>
+      <div class="months-grid">
+        ${months.map(mo => {
+          const kbmBln = stats.perBulan[mo.ym] ? stats.perBulan[mo.ym].kbm : 0;
+          return buildMonthGridHtml(mo.year, mo.month, events, liburFallbackMap, false, kbmBln);
+        }).join('')}
+      </div>
+      <h4 style="margin:6px 0 4px 0; font-size:11px;">Daftar Hari Libur (PHBN/PHBI), Kegiatan Rutin &amp; Agenda TPQ:</h4>
+      <table class="agenda">
+        <thead>
+          <tr><th style="width:28px; text-align:center;">No</th><th style="width:160px;">Hari &amp; Tanggal</th><th style="width:110px;">Kategori</th><th>Keterangan</th></tr>
+        </thead>
+        <tbody>
+          ${importantList.map((it, i) => `
+            <tr>
+              <td style="text-align:center;">${i + 1}</td>
+              <td>${kaldikFormatIndoHari(it.iso)}</td>
+              <td>${(KALDIK_TIPE_META[it.tipe] || {}).label || it.tipe}</td>
+              <td>${it.label || '-'}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </body>
+    </html>
+  `;
+
+  let frame = document.getElementById('printKaldikFrame');
+  if (frame) frame.remove();
+  frame = document.createElement('iframe');
+  frame.id = 'printKaldikFrame';
+  frame.style.position = 'fixed';
+  frame.style.width = '0';
+  frame.style.height = '0';
+  frame.style.border = '0';
+  document.body.appendChild(frame);
+  const doc = frame.contentWindow || frame.contentDocument.document || frame.contentDocument;
+  doc.document.open();
+  doc.document.write(html);
+  doc.document.close();
+  setTimeout(() => {
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+  }, 300);
+}
+
+// =========================================================
+// ===== TAB 2: KALENDER NASIONAL (PHBN & PHBI) ============
+// =========================================================
+
+function renderKalenderNasionalTab() {
+  const ws = document.getElementById('kalnas_workspace');
+  if (!ws) return;
+  const tahun = document.getElementById('kalnas_tahun')?.value || String(new Date().getFullYear());
+  const katFilter = document.getElementById('kalnas_kat')?.value || 'ALL';
+  const isAdmin = isAdminKalender();
+
+  const sheetItemsForYear = (_kaldikNasionalAll || []).filter(it => String(it.tahun) === String(tahun));
+  const usingPresetPreview = sheetItemsForYear.length === 0 && !!KALDIK_PRESET_LIBUR[tahun];
+  const rawList = usingPresetPreview
+    ? KALDIK_PRESET_LIBUR[tahun].map((it, i) => ({ id_libur: '', tahun, ...it, _isPreset: true }))
+    : sheetItemsForYear;
+
+  const filtered = rawList.filter(it => katFilter === 'ALL' || it.kategori === katFilter)
+    .slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+  // Buat map events untuk grid kalender 12 bulan
+  const eventsYear = {};
+  filtered.forEach(it => {
+    eventsYear[it.tanggal] = {
+      tipe: it.kategori === 'PHBI' ? 'PHBI' : 'PHBN',
+      label: it.nama,
+      hitungKbm: false
+    };
+  });
+
+  const jmlPhbn = rawList.filter(x => x.kategori === 'PHBN').length;
+  const jmlPhbi = rawList.filter(x => x.kategori === 'PHBI').length;
+
+  ws.innerHTML = `
+    ${usingPresetPreview ? `
+    <div class="alert alert-info py-2 small d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <span><i class="fas fa-info-circle me-1"></i> Menampilkan <strong>Preset PHBN &amp; PHBI ${tahun}</strong> (belum tersimpan di sheet <code>Kalender_Nasional</code>). ${isAdmin ? 'Klik <strong>Impor Preset</strong> agar bisa diedit/disesuaikan Sidang Isbat.' : ''}</span>
+      ${isAdmin ? `<button type="button" class="btn btn-sm btn-success fw-semibold" onclick="imporPresetPhbnPhbiTahunIni()"><i class="fas fa-cloud-download-alt me-1"></i> Simpan Preset ${tahun} ke Database</button>` : ''}
+    </div>` : ''}
+
+    <div class="d-flex flex-wrap gap-2 mb-3 small">
+      <span class="badge bg-danger px-3 py-2">PHBN (Nasional): ${jmlPhbn} hari</span>
+      <span class="badge bg-success px-3 py-2">PHBI (Hari Besar Islam): ${jmlPhbi} hari</span>
+      <span class="badge bg-dark px-3 py-2">Total ${tahun}: ${rawList.length} hari</span>
+    </div>
+
+    <!-- Tabel Daftar PHBN & PHBI -->
+    <div class="card border shadow-sm mb-4">
+      <div class="card-header bg-white py-2 fw-bold">
+        <i class="fas fa-list text-danger me-1"></i> Daftar Hari Libur PHBN &amp; PHBI Tahun ${tahun}
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive" style="max-height:360px; overflow-y:auto;">
+          <table class="table table-bordered table-hover table-sm align-middle mb-0" style="font-size:0.85rem;">
+            <thead class="table-light text-center sticky-top">
+              <tr>
+                <th style="width:45px;">No</th>
+                <th style="width:190px;">Hari &amp; Tanggal</th>
+                <th class="text-start">Nama Peringatan</th>
+                <th style="width:95px;">Kategori</th>
+                <th style="width:120px;">Meliburkan TPQ?</th>
+                ${isAdmin ? '<th style="width:105px;">Aksi</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.length === 0
+                ? `<tr><td colspan="${isAdmin ? 6 : 5}" class="text-center text-muted py-3">Belum ada data hari libur untuk tahun ${tahun}.</td></tr>`
+                : filtered.map((it, idx) => `
+                  <tr>
+                    <td class="text-center text-muted">${idx + 1}</td>
+                    <td class="fw-semibold">${kaldikFormatIndoHari(it.tanggal)}</td>
+                    <td class="fw-semibold">${it.nama}</td>
+                    <td class="text-center"><span class="badge ${it.kategori === 'PHBI' ? 'bg-success' : 'bg-danger'}">${it.kategori}</span></td>
+                    <td class="text-center">${it.meliburkan ? '<span class="badge bg-danger bg-opacity-75">Ya (Libur)</span>' : '<span class="badge bg-secondary">Tidak</span>'}</td>
+                    ${isAdmin ? `
+                    <td class="text-center">
+                      ${it._isPreset
+                        ? '<span class="small text-muted">Preset</span>'
+                        : `<button class="btn btn-xs btn-warning me-1 py-0 px-2" onclick="bukaModalKalenderNasional('${it.id_libur}')" title="Edit"><i class="fas fa-edit"></i></button>
+                           <button class="btn btn-xs btn-danger py-0 px-2" onclick="hapusKalenderNasionalItem('${it.id_libur}')" title="Hapus"><i class="fas fa-trash"></i></button>`}
+                    </td>` : ''}
+                  </tr>
+                `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grid Kalender 12 Bulan -->
+    <h6 class="fw-bold mb-2"><i class="fas fa-calendar text-primary me-1"></i> Tampilan Kalender Tahunan ${tahun}</h6>
+    <div class="row g-3">
+      ${Array.from({ length: 12 }, (_, m) => `<div class="col-xl-4 col-md-6 col-12">${buildMonthGridHtml(Number(tahun), m, eventsYear, null, false, null)}</div>`).join('')}
+    </div>
+  `;
+}
+
+function imporPresetPhbnPhbiTahunIni() {
+  const tahun = document.getElementById('kalnas_tahun')?.value || String(new Date().getFullYear());
+  const preset = KALDIK_PRESET_LIBUR[tahun];
+  if (!preset || preset.length === 0) {
+    Swal.fire('Info', `Preset bawaan untuk tahun ${tahun} belum tersedia. Silakan tambahkan manual lewat tombol "+ Tambah Tanggal Merah / PHBI".`, 'info');
+    return;
+  }
+
+  showLoading(`Mengimpor preset PHBN & PHBI tahun ${tahun}...`);
+  google.script.run
+    .withSuccessHandler(function(res) {
+      hideLoading();
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        google.script.run.withSuccessHandler(function(rAll) {
+          _kaldikNasionalAll = (rAll && rAll.data) ? rAll.data : [];
+          renderKalenderNasionalTab();
+        }).getKalenderNasional('');
+      } else {
+        showToast((res && res.message) || 'Gagal mengimpor', 'error');
+      }
+    })
+    .withFailureHandler(function(err) {
+      hideLoading();
+      showToast('Error: ' + err.message, 'error');
+    })
+    .importBatchKalenderNasional(tahun, preset);
+}
+
+function ensureModalKalenderNasional() {
+  if (document.getElementById('modalKalnasItem')) return;
+  const div = document.createElement('div');
+  div.id = 'modalKalnasItem';
+  div.className = 'modal fade';
+  div.tabIndex = -1;
+  div.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-danger text-white py-2">
+          <h6 class="modal-title fw-bold"><i class="fas fa-flag me-2"></i>Tambah / Edit Hari Libur (PHBN / PHBI)</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="kalnas_item_id">
+          <div class="mb-3">
+            <label class="form-label fw-bold small">Tanggal</label>
+            <input type="date" class="form-control" id="kalnas_item_tgl" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold small">Nama Peringatan / Hari Libur</label>
+            <input type="text" class="form-control" id="kalnas_item_nama" placeholder="Contoh: Maulid Nabi Muhammad SAW / Cuti Bersama" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-bold small">Kategori</label>
+              <select class="form-select" id="kalnas_item_kat">
+                <option value="PHBN">PHBN (Hari Besar Nasional)</option>
+                <option value="PHBI">PHBI (Hari Besar Islam)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-bold small">Meliburkan TPQ?</label>
+              <select class="form-select" id="kalnas_item_libur">
+                <option value="YA">Ya (Libur)</option>
+                <option value="TIDAK">Tidak (Peringatan Saja)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer py-2 bg-light">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-sm btn-primary fw-bold" onclick="simpanKalenderNasionalModal()"><i class="fas fa-save me-1"></i> Simpan</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(div);
+}
+
+function bukaModalKalenderNasional(idLibur) {
+  ensureModalKalenderNasional();
+  const item = idLibur ? (_kaldikNasionalAll || []).find(x => x.id_libur === idLibur) : null;
+  const tahun = document.getElementById('kalnas_tahun')?.value || String(new Date().getFullYear());
+
+  document.getElementById('kalnas_item_id').value = item ? item.id_libur : '';
+  document.getElementById('kalnas_item_tgl').value = item ? item.tanggal : `${tahun}-01-01`;
+  document.getElementById('kalnas_item_nama').value = item ? item.nama : '';
+  document.getElementById('kalnas_item_kat').value = item ? item.kategori : 'PHBI';
+  document.getElementById('kalnas_item_libur').value = (item && item.meliburkan === false) ? 'TIDAK' : 'YA';
+
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modalKalnasItem')).show();
+}
+
+function simpanKalenderNasionalModal() {
+  const payload = {
+    id_libur: document.getElementById('kalnas_item_id').value,
+    tanggal: document.getElementById('kalnas_item_tgl').value,
+    nama: document.getElementById('kalnas_item_nama').value.trim(),
+    kategori: document.getElementById('kalnas_item_kat').value,
+    meliburkan: document.getElementById('kalnas_item_libur').value === 'YA'
+  };
+  if (!payload.tanggal || !payload.nama) {
+    showToast('Tanggal dan Nama peringatan wajib diisi!', 'warning');
+    return;
+  }
+
+  showLoading('Menyimpan hari libur...');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      hideLoading();
+      if (res && res.success) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('modalKalnasItem'));
+        if (modal) modal.hide();
+        showToast(res.message, 'success');
+        google.script.run.withSuccessHandler(function(rAll) {
+          _kaldikNasionalAll = (rAll && rAll.data) ? rAll.data : [];
+          renderKalenderNasionalTab();
+        }).getKalenderNasional('');
+      } else {
+        showToast((res && res.message) || 'Gagal menyimpan', 'error');
+      }
+    })
+    .withFailureHandler(function(err) {
+      hideLoading();
+      showToast('Error: ' + err.message, 'error');
+    })
+    .saveKalenderNasionalItem(payload);
+}
+
+function hapusKalenderNasionalItem(idLibur) {
+  if (!confirm('Hapus hari libur ini dari Kalender Nasional?')) return;
+  showLoading('Menghapus...');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      hideLoading();
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        google.script.run.withSuccessHandler(function(rAll) {
+          _kaldikNasionalAll = (rAll && rAll.data) ? rAll.data : [];
+          renderKalenderNasionalTab();
+        }).getKalenderNasional('');
+      } else {
+        showToast((res && res.message) || 'Gagal menghapus', 'error');
+      }
+    })
+    .withFailureHandler(function(err) {
+      hideLoading();
+      showToast('Error: ' + err.message, 'error');
+    })
+    .deleteKalenderNasionalItem(idLibur);
+}
+</script>
+
   <script>
 // =========================================================
 // ===== DATA KELAS & PROSES KENAIKAN / KELAS BARU =========
