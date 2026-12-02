@@ -3287,25 +3287,32 @@ function renderPendaftaranRows(data, startIndex) {
     const noWaAyah = s.No_WA_Ayah || s['No WA Ayah'] || '';
     const namaIbu = s.Nama_Ibu || s['Nama Ibu'] || '';
     const noWaIbu = s.No_WA_Ibu || s['No WA Ibu'] || '';
-    
+
+    const buildWaBadge = (rawNo) => {
+      const str = String(rawNo == null ? '' : rawNo).trim();
+      if (!str || str === '-') return '';
+      if (str.startsWith('#')) {
+        return `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle text-nowrap" style="font-size:0.65rem;" title="Nomor di sheet rusak (${str}) karena awalan +62. Silakan perbaiki di sheet/edit santri.">Format Error</span>`;
+      }
+      let dW = str.replace(/\D/g, '');
+      if (!dW || dW.length < 8) return '';
+      let waNum = dW;
+      if (waNum.startsWith('0')) waNum = '62' + waNum.slice(1);
+      else if (waNum.startsWith('8')) waNum = '62' + waNum;
+      else if (!waNum.startsWith('62')) waNum = '62' + waNum;
+      const dispNo = waNum.startsWith('62') ? '0' + waNum.slice(2) : waNum;
+      return `<a href="https://wa.me/${waNum}" target="_blank" class="btn btn-xs btn-outline-success py-0 px-1 text-nowrap font-monospace" style="font-size:0.7rem;" title="Chat WA ${dispNo}"><i class="fab fa-whatsapp me-1"></i>${dispNo}</a>`;
+    };
+
+    const waAyahHtml = buildWaBadge(noWaAyah);
+    const waIbuHtml = buildWaBadge(noWaIbu);
+
     let ortuHtml = '';
-    if (namaAyah) {
-      ortuHtml += `<div class="d-flex align-items-center justify-content-between gap-1 mb-1"><span class="small fw-semibold text-truncate" style="max-width:110px;" title="${namaAyah}">A: ${namaAyah}</span>`;
-      if (noWaAyah) {
-        const dW = String(noWaAyah).replace(/\D/g, '');
-        const waNum = dW.startsWith('0') ? '62' + dW.slice(1) : dW;
-        ortuHtml += `<a href="https://wa.me/${waNum}" target="_blank" class="btn btn-xs btn-outline-success py-0 px-1" style="font-size:0.68rem;"><i class="fab fa-whatsapp"></i></a>`;
-      }
-      ortuHtml += `</div>`;
+    if (namaAyah || waAyahHtml) {
+      ortuHtml += `<div class="d-flex align-items-center justify-content-between gap-2 mb-1"><span class="small fw-semibold text-truncate" style="max-width:120px;" title="${namaAyah || '-'}">A: ${namaAyah || '-'}</span>${waAyahHtml}</div>`;
     }
-    if (namaIbu) {
-      ortuHtml += `<div class="d-flex align-items-center justify-content-between gap-1"><span class="small fw-semibold text-truncate" style="max-width:110px;" title="${namaIbu}">I: ${namaIbu}</span>`;
-      if (noWaIbu) {
-        const dW = String(noWaIbu).replace(/\D/g, '');
-        const waNum = dW.startsWith('0') ? '62' + dW.slice(1) : dW;
-        ortuHtml += `<a href="https://wa.me/${waNum}" target="_blank" class="btn btn-xs btn-outline-success py-0 px-1" style="font-size:0.68rem;"><i class="fab fa-whatsapp"></i></a>`;
-      }
-      ortuHtml += `</div>`;
+    if (namaIbu || waIbuHtml) {
+      ortuHtml += `<div class="d-flex align-items-center justify-content-between gap-2"><span class="small fw-semibold text-truncate" style="max-width:120px;" title="${namaIbu || '-'}">I: ${namaIbu || '-'}</span>${waIbuHtml}</div>`;
     }
     if (!ortuHtml) ortuHtml = '<span class="text-muted small">-</span>';
 
@@ -3328,7 +3335,7 @@ function renderPendaftaranRows(data, startIndex) {
         <td class="text-center">${jkBadge}</td>
         <td class="small text-nowrap">${ttl}${usia}</td>
         <td class="small text-truncate" style="max-width: 130px;" title="${s.Nama_Sekolah || '-'}">${s.Nama_Sekolah || '-'}</td>
-        <td style="min-width: 140px;">${ortuHtml}</td>
+        <td style="min-width: 215px;">${ortuHtml}</td>
         <td class="small text-truncate" style="max-width: 140px;" title="${s.Alamat || s.Alamat_Lengkap || '-'}">${s.Alamat || s.Alamat_Lengkap || '-'}</td>
         <td class="text-center"><span class="badge bg-light text-dark font-monospace border">${s.Tahun_Ajaran || '-'}</span></td>
         <td class="text-center"><span class="badge bg-info text-dark">${s.Kelas || '-'}</span></td>
@@ -3919,8 +3926,8 @@ function renderSantriTable(data) {
       '<td><span class="badge bg-info text-dark">' + (s.Kelas || '-') + '</span></td>' +
       '<td><small>' + waliKelas + '</small></td>' +
       '<td>' + (s.Lokasi_Kelas || '-') + '</td>' +
-      '<td>' + (s.No_WA_Ayah || s['No WA Ayah'] ? '<a href="https://wa.me/' + (s.No_WA_Ayah || s['No WA Ayah']) + '" target="_blank"><i class="fab fa-whatsapp text-success"></i> ' + (s.No_WA_Ayah || s['No WA Ayah']) + '</a>' : '-') + '</td>' +
-      '<td>' + (s.No_WA_Ibu || s['No WA Ibu'] ? '<a href="https://wa.me/' + (s.No_WA_Ibu || s['No WA Ibu']) + '" target="_blank"><i class="fab fa-whatsapp text-success"></i> ' + (s.No_WA_Ibu || s['No WA Ibu']) + '</a>' : '-') + '</td>' +
+      '<td>' + formatWaSantriCell_(s.No_WA_Ayah || s['No WA Ayah']) + '</td>' +
+      '<td>' + formatWaSantriCell_(s.No_WA_Ibu || s['No WA Ibu']) + '</td>' +
       '<td><small>' + (s.Alamat_Lengkap || s['Alamat'] || s['Alamat Lengkap'] || '-') + '</small></td>' +
       '<td><span class="badge bg-' + ((s.Status || 'aktif').toLowerCase() === 'aktif' ? 'success' : 'secondary') + '">' + (s.Status || 'aktif') + '</span></td>' +
       '<td>' + btnHtml + '</td>' +
@@ -3929,6 +3936,20 @@ function renderSantriTable(data) {
   
   tbody.innerHTML = html;
   updateSantriStats(totalAktif, totalL, totalP);
+}
+
+function formatWaSantriCell_(no) {
+  const str = String(no == null ? '' : no).trim();
+  if (!str || str === '-') return '<span class="text-muted">-</span>';
+  if (str.startsWith('#')) return '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" title="Nomor di sheet rusak (' + str + ')">Format Error</span>';
+  let digits = str.replace(/\D/g, '');
+  if (!digits || digits.length < 8) return '<span class="text-muted">-</span>';
+  let waNum = digits;
+  if (waNum.startsWith('0')) waNum = '62' + waNum.slice(1);
+  else if (waNum.startsWith('8')) waNum = '62' + waNum;
+  else if (!waNum.startsWith('62')) waNum = '62' + waNum;
+  const disp = waNum.startsWith('62') ? '0' + waNum.slice(2) : waNum;
+  return '<a href="https://wa.me/' + waNum + '" target="_blank" class="text-decoration-none text-nowrap"><i class="fab fa-whatsapp text-success me-1"></i>' + disp + '</a>';
 }
 
 function updateSantriStats(total, l, p) {
@@ -4069,11 +4090,17 @@ function showSantriDetail(id) {
   const asalSekolah = s.Nama_Sekolah || s['Nama Sekolah'] || '-';
   
   const formatWa = function(no) {
-    if (!no) return '<span class="text-muted">-</span>';
-    const digits = String(no).replace(/\D/g, '');
-    if (!digits) return '<span class="text-muted">-</span>';
-    let waNum = digits.startsWith('0') ? '62' + digits.slice(1) : digits;
-    return '<a href="https://wa.me/' + waNum + '" target="_blank" class="btn btn-sm btn-outline-success py-0 px-2 font-monospace"><i class="fab fa-whatsapp me-1"></i>' + no + '</a>';
+    const str = String(no == null ? '' : no).trim();
+    if (!str || str === '-') return '<span class="text-muted">-</span>';
+    if (str.startsWith('#')) return '<span class="badge bg-warning-subtle text-warning-emphasis border">Format Error (' + str + ')</span>';
+    const digits = str.replace(/\D/g, '');
+    if (!digits || digits.length < 8) return '<span class="text-muted">-</span>';
+    let waNum = digits;
+    if (waNum.startsWith('0')) waNum = '62' + waNum.slice(1);
+    else if (waNum.startsWith('8')) waNum = '62' + waNum;
+    else if (!waNum.startsWith('62')) waNum = '62' + waNum;
+    const disp = waNum.startsWith('62') ? '0' + waNum.slice(2) : waNum;
+    return '<a href="https://wa.me/' + waNum + '" target="_blank" class="btn btn-sm btn-outline-success py-0 px-2 font-monospace"><i class="fab fa-whatsapp me-1"></i>' + disp + '</a>';
   };
   
   const jkRaw = String(s.Jenis_Kelamin || s['L/P'] || '').toUpperCase();
