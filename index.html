@@ -1575,116 +1575,183 @@ let _waliMatchedSantri = [];
 let _waliActiveSantriIdx = 0;
 let _waliKelasList = [];
 let _waliGuruList = [];
+let _waliPaymentData = null;
+
+/**
+ * Mengecek apakah informasi kelas santri di Dasbor Wali harus dikunci:
+ * Terkunci jika masih ada minimal 1 tagihan BELUM LUNAS pada Tahun Ajaran SEBELUM Tahun Ajaran aktif (mis. < 20271).
+ */
+window.cekKunciKelasWali = function(santriObj, paymentResult) {
+  const activeTa = String(
+    (paymentResult && paymentResult.tahunAjaranAktif) ||
+    (santriObj && santriObj.Tahun_Ajaran) ||
+    '20271'
+  ).trim();
+  const res = {
+    locked: false,
+    activeTa: activeTa,
+    unpaidCount: 0,
+    totalNominal: 0,
+    unpaidTas: []
+  };
+  if (!santriObj || !paymentResult || !Array.isArray(paymentResult.students)) return res;
+
+  const normalizeName = str => String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const nisClean = String(santriObj.NIS || '').trim();
+  const namaRaw = santriObj.Nama_Santri || santriObj['Nama Santri'] || santriObj.Nama || santriObj.nama || '';
+  const namaClean = normalizeName(namaRaw);
+
+  let sp = null;
+  if (nisClean) {
+    sp = paymentResult.students.find(st => String(st.nis || '').trim() === nisClean) || null;
+  }
+  if (!sp && namaClean) {
+    sp = paymentResult.students.find(st => {
+      const pn = normalizeName(st.nama);
+      return pn === namaClean || (namaClean.length >= 5 && (pn.includes(namaClean) || namaClean.includes(pn)));
+    }) || null;
+  }
+  if (!sp) return res;
+
+  const taMap = (sp.tagihanByTa && Object.keys(sp.tagihanByTa).length > 0)
+    ? sp.tagihanByTa
+    : {
+        '20262': sp.tagihan20262 || {},
+        '20261': sp.tagihan20261 || {},
+        '20252': sp.tagihan20252 || {}
+      };
+
+  const activeTaNum = parseInt(activeTa.replace(/\D/g, ''), 10) || 20271;
+  const unpaidTaSet = new Set();
+
+  Object.keys(taMap).forEach(ta => {
+    const taStr = String(ta || '').trim();
+    const taNum = parseInt(taStr.replace(/\D/g, ''), 10) || 0;
+    if (!taNum || taNum >= activeTaNum) return;
+
+    const items = taMap[ta] || {};
+    Object.keys(items).forEach(itemName => {
+      const it = items[itemName];
+      if (!it) return;
+      const st = String(it.status || '').trim().toLowerCase();
+      const isLunas = st.includes('lunas') || st === 'l';
+      const isBebas = st.includes('bebas') || st.includes('mutasi') || st.includes('keringanan') || st === '-' || st === 'n/a';
+      if (!isLunas && !isBebas) {
+        res.unpaidCount++;
+        res.totalNominal += Number(it.nominal) || 0;
+        unpaidTaSet.add(taStr);
+      }
+    });
+  });
+
+  res.unpaidTas = Array.from(unpaidTaSet).sort((a, b) => b.localeCompare(a));
+  res.locked = res.unpaidCount > 0;
+  return res;
+};
 
 function loadDasborSantriWali() {
   const container = document.getElementById('dasborSantriContainer');
   if (!container) return;
 
-  google.script.run
-    .withSuccessHandler(function(santriList) {
-      google.script.run
-        .withSuccessHandler(function(kelasList) {
-          google.script.run
-            .withSuccessHandler(function(guruList) {
-              _waliKelasList = kelasList || [];
-              _waliGuruList = guruList || [];
-              
-              const cleanPhone = (num) => {
-                let n = String(num || '').replace(/\D/g, '');
-                if (n.startsWith('62')) n = n.slice(2);
-                if (n.startsWith('0')) n = n.slice(1);
-                return n;
-              };
+  const runGasPromise = (fnName) => new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(reject)[fnName]();
+  });
 
-              const usernameClean = String(currentUser.username || '').trim().toLowerCase();
-              const usernameDigits = cleanPhone(currentUser.username);
-              const userHpDigits = cleanPhone(currentUser.noHp);
-              const userNamaClean = String(currentUser.nama || '').trim().toLowerCase();
-              
-              // Tahap 1: Kumpulkan nomor WA orang tua atau NIS yang terhubung
-              const matchedPhones = new Set();
-              if (userHpDigits && userHpDigits.length >= 7) matchedPhones.add(userHpDigits);
-              if (usernameDigits && usernameDigits.length >= 7) matchedPhones.add(usernameDigits);
+  Promise.all([
+    runGasPromise('getSantriList'),
+    runGasPromise('getKelasList'),
+    runGasPromise('getGuruList'),
+    runGasPromise('getPaymentStatus').catch(() => null)
+  ]).then(([santriList, kelasList, guruList, paymentRes]) => {
+    _waliKelasList = kelasList || [];
+    _waliGuruList = guruList || [];
+    if (paymentRes && !paymentRes.error) {
+      _waliPaymentData = paymentRes;
+      window._waliPaymentData = paymentRes;
+      if (typeof _waliPaymentCache !== 'undefined') _waliPaymentCache = paymentRes;
+    }
 
-              // Cek jika login pakai NIS, temukan nomor WA orang tuanya dari data santri
-              (santriList || []).forEach(s => {
-                const sNis = String(s.NIS || '').trim().toLowerCase();
-                const waAyah = cleanPhone(s.No_WA_Ayah || s['No WA Ayah']);
-                const waIbu = cleanPhone(s.No_WA_Ibu || s['No WA Ibu']);
-                
-                if (sNis && (sNis === usernameClean || sNis === usernameDigits)) {
-                  if (waAyah) matchedPhones.add(waAyah);
-                  if (waIbu) matchedPhones.add(waIbu);
-                }
-                if (matchedPhones.has(waAyah) || matchedPhones.has(waIbu)) {
-                  if (waAyah) matchedPhones.add(waAyah);
-                  if (waIbu) matchedPhones.add(waIbu);
-                }
-              });
+    const cleanPhone = (num) => {
+      let n = String(num || '').replace(/\D/g, '');
+      if (n.startsWith('62')) n = n.slice(2);
+      if (n.startsWith('0')) n = n.slice(1);
+      return n;
+    };
 
-              // Tahap 2: Cocokkan seluruh santri/anak yang memiliki nomor WA atau NIS terkait
-              _waliMatchedSantri = (santriList || []).filter(s => {
-                const nisStr = String(s.NIS || '').trim().toLowerCase();
-                const namaStr = String(s.Nama_Santri || s['Nama Santri'] || s.Nama || '').trim().toLowerCase();
-                const waAyah = cleanPhone(s.No_WA_Ayah || s['No WA Ayah']);
-                const waIbu = cleanPhone(s.No_WA_Ibu || s['No WA Ibu']);
-                
-                // Cocok NIS langsung
-                if (nisStr && (nisStr === usernameClean || nisStr === usernameDigits)) return true;
-                
-                // Cocok Nomor WhatsApp Ayah / Ibu
-                if (waAyah && matchedPhones.has(waAyah)) return true;
-                if (waIbu && matchedPhones.has(waIbu)) return true;
-                
-                // Cocok nama akun jika ada
-                if (userNamaClean && namaStr && (namaStr === userNamaClean || namaStr.includes(userNamaClean) || userNamaClean.includes(namaStr))) return true;
-                
-                return false;
-              });
+    const usernameClean = String(currentUser.username || '').trim().toLowerCase();
+    const usernameDigits = cleanPhone(currentUser.username);
+    const userHpDigits = cleanPhone(currentUser.noHp);
+    const userNamaClean = String(currentUser.nama || '').trim().toLowerCase();
 
-              // Hilangkan duplikasi santri
-              const uniqueMap = new Map();
-              _waliMatchedSantri.forEach(s => {
-                const key = String(s.NIS || s.Nama_Santri || Math.random());
-                if (!uniqueMap.has(key)) uniqueMap.set(key, s);
-              });
-              _waliMatchedSantri = Array.from(uniqueMap.values());
+    // Tahap 1: Kumpulkan nomor WA orang tua atau NIS yang terhubung
+    const matchedPhones = new Set();
+    if (userHpDigits && userHpDigits.length >= 7) matchedPhones.add(userHpDigits);
+    if (usernameDigits && usernameDigits.length >= 7) matchedPhones.add(usernameDigits);
 
-              if (_waliMatchedSantri.length === 0) {
-                container.innerHTML = `
-                  <div class="content-card text-center py-5">
-                    <div class="alert alert-warning d-inline-block text-start p-4 shadow-sm" style="max-width: 650px;">
-                      <h5 class="alert-heading text-warning-emphasis fw-bold"><i class="fas fa-exclamation-triangle me-2"></i> Data Santri Belum Terhubung</h5>
-                      <hr>
-                      <p class="mb-2">Sistem belum dapat menemukan data santri yang cocok dengan akun Anda:</p>
-                      <ul class="mb-3 small">
-                        <li><strong>Username Anda:</strong> ${currentUser.username}</li>
-                        <li><strong>Nama Akun:</strong> ${currentUser.nama}</li>
-                      </ul>
-                      <p class="small text-muted mb-0"><i class="fas fa-info-circle me-1"></i> <strong>Solusi:</strong> Pastikan <em>Username</em> login Anda sesuai dengan <strong>NIS Santri</strong> atau <strong>Nomor WhatsApp Ayah/Ibu</strong> yang terdaftar di database TPQ. Silakan hubungi admin TPQ jika memerlukan bantuan pembaruan data.</p>
-                    </div>
-                  </div>
-                `;
-                return;
-              }
+    // Cek jika login pakai NIS, temukan nomor WA orang tuanya dari data santri
+    (santriList || []).forEach(s => {
+      const sNis = String(s.NIS || '').trim().toLowerCase();
+      const waAyah = cleanPhone(s.No_WA_Ayah || s['No WA Ayah']);
+      const waIbu = cleanPhone(s.No_WA_Ibu || s['No WA Ibu']);
 
-              _waliActiveSantriIdx = 0;
-              renderDasborSantriWali();
-            })
-            .withFailureHandler(function(err) {
-              container.innerHTML = `<div class="alert alert-danger">Gagal memuat data guru: ${err.message || err}</div>`;
-            })
-            .getGuruList();
-        })
-        .withFailureHandler(function(err) {
-          container.innerHTML = `<div class="alert alert-danger">Gagal memuat data kelas: ${err.message || err}</div>`;
-        })
-        .getKelasList();
-    })
-    .withFailureHandler(function(err) {
-      container.innerHTML = `<div class="alert alert-danger">Gagal memuat data santri: ${err.message || err}</div>`;
-    })
-    .getSantriList();
+      if (sNis && (sNis === usernameClean || sNis === usernameDigits)) {
+        if (waAyah) matchedPhones.add(waAyah);
+        if (waIbu) matchedPhones.add(waIbu);
+      }
+      if (matchedPhones.has(waAyah) || matchedPhones.has(waIbu)) {
+        if (waAyah) matchedPhones.add(waAyah);
+        if (waIbu) matchedPhones.add(waIbu);
+      }
+    });
+
+    // Tahap 2: Cocokkan seluruh santri/anak yang memiliki nomor WA atau NIS terkait
+    _waliMatchedSantri = (santriList || []).filter(s => {
+      const nisStr = String(s.NIS || '').trim().toLowerCase();
+      const namaStr = String(s.Nama_Santri || s['Nama Santri'] || s.Nama || '').trim().toLowerCase();
+      const waAyah = cleanPhone(s.No_WA_Ayah || s['No WA Ayah']);
+      const waIbu = cleanPhone(s.No_WA_Ibu || s['No WA Ibu']);
+
+      if (nisStr && (nisStr === usernameClean || nisStr === usernameDigits)) return true;
+      if (waAyah && matchedPhones.has(waAyah)) return true;
+      if (waIbu && matchedPhones.has(waIbu)) return true;
+      if (userNamaClean && namaStr && (namaStr === userNamaClean || namaStr.includes(userNamaClean) || userNamaClean.includes(namaStr))) return true;
+      return false;
+    });
+
+    // Hilangkan duplikasi santri
+    const uniqueMap = new Map();
+    _waliMatchedSantri.forEach(s => {
+      const key = String(s.NIS || s.Nama_Santri || Math.random());
+      if (!uniqueMap.has(key)) uniqueMap.set(key, s);
+    });
+    _waliMatchedSantri = Array.from(uniqueMap.values());
+    window._waliMatchedSantri = _waliMatchedSantri;
+
+    if (_waliMatchedSantri.length === 0) {
+      container.innerHTML = `
+        <div class="content-card text-center py-5">
+          <div class="alert alert-warning d-inline-block text-start p-4 shadow-sm" style="max-width: 650px;">
+            <h5 class="alert-heading text-warning-emphasis fw-bold"><i class="fas fa-exclamation-triangle me-2"></i> Data Santri Belum Terhubung</h5>
+            <hr>
+            <p class="mb-2">Sistem belum dapat menemukan data santri yang cocok dengan akun Anda:</p>
+            <ul class="mb-3 small">
+              <li><strong>Username Anda:</strong> ${currentUser.username}</li>
+              <li><strong>Nama Akun:</strong> ${currentUser.nama}</li>
+            </ul>
+            <p class="small text-muted mb-0"><i class="fas fa-info-circle me-1"></i> <strong>Solusi:</strong> Pastikan <em>Username</em> login Anda sesuai dengan <strong>NIS Santri</strong> atau <strong>Nomor WhatsApp Ayah/Ibu</strong> yang terdaftar di database TPQ. Silakan hubungi admin TPQ jika memerlukan bantuan pembaruan data.</p>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    _waliActiveSantriIdx = 0;
+    renderDasborSantriWali();
+  }).catch(err => {
+    container.innerHTML = `<div class="alert alert-danger">Gagal memuat data dasbor: ${(err && err.message) || err}</div>`;
+  });
 }
 
 function renderDasborSantriWali() {
@@ -1792,6 +1859,39 @@ function renderDasborSantriWali() {
   const jamMasuk = kelasInfo['Jam Masuk'] || kelasInfo.Jam_Masuk || '-';
   const lokasiKelas = kelasInfo['Lokasi Kelas'] || kelasInfo.Lokasi_Kelas || lokasi;
 
+  // Cek aturan kunci informasi kelas (terkunci jika masih ada tanggungan TA sebelum TA aktif)
+  const lockInfo = window.cekKunciKelasWali ? window.cekKunciKelasWali(s, _waliPaymentData || window._waliPaymentData) : { locked: false, activeTa: '20271', unpaidCount: 0, totalNominal: 0, unpaidTas: [] };
+  const isKelasLocked = Boolean(lockInfo.locked);
+  const waBendaharaLock = '6282132733855';
+  const waLockText = encodeURIComponent(`Assalamualaikum Bendahara TPQ Al Mabrur, saya Wali dari Santri bernama ${namaSantri} (NIS: ${nis}). Saya ingin menyelesaikan/mengkonfirmasi tanggungan tahun ajaran sebelumnya agar informasi kelas TA ${lockInfo.activeTa} dapat terbuka.`);
+
+  const lockAlertHtml = isKelasLocked ? `
+    <div class="alert border-0 shadow-sm mb-4 p-3 p-md-4" style="border-radius: 12px; background: linear-gradient(135deg, #fff5f5 0%, #fff8e6 100%); border-left: 5px solid #dc3545 !important;">
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div class="d-flex align-items-start gap-3">
+          <div style="width: 46px; height: 46px; border-radius: 12px; background: #dc3545; color: #fff;" class="d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm">
+            <i class="fas fa-lock fs-5"></i>
+          </div>
+          <div>
+            <h6 class="fw-bold text-danger mb-1">Informasi Kelas TA ${lockInfo.activeTa} Sementara Terkunci</h6>
+            <p class="mb-0 small text-dark" style="line-height: 1.5;">
+              Ananda masih memiliki <strong>${lockInfo.unpaidCount} tanggungan</strong> sebesar <strong class="text-danger">${typeof formatRupiah === 'function' ? formatRupiah(lockInfo.totalNominal) : ('Rp ' + Number(lockInfo.totalNominal || 0).toLocaleString('id-ID'))}</strong> pada Tahun Ajaran sebelumnya (<strong>TA ${lockInfo.unpaidTas.join(', ')}</strong>).
+              Mohon menyelesaikan administrasi tersebut agar informasi <strong>Kelas, Ruang Belajar, Jam Masuk, dan Wali Kelas</strong> terbuka otomatis.
+            </p>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+          <button type="button" class="btn btn-danger btn-sm fw-bold px-3 rounded-pill shadow-sm" onclick="loadPage('pembayaran_wali')">
+            <i class="fas fa-file-invoice-dollar me-1"></i> Lihat Rincian Tagihan
+          </button>
+          <a href="https://wa.me/${waBendaharaLock}?text=${waLockText}" target="_blank" class="btn btn-success btn-sm fw-bold px-3 rounded-pill shadow-sm">
+            <i class="fab fa-whatsapp me-1"></i> WA Bendahara
+          </a>
+        </div>
+      </div>
+    </div>
+  ` : '';
+
   // Switcher jika wali memiliki lebih dari 1 anak
   let childSwitcher = '';
   if (_waliMatchedSantri.length > 1) {
@@ -1810,12 +1910,17 @@ function renderDasborSantriWali() {
             </div>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            ${_waliMatchedSantri.map((cs, cIdx) => `
+            ${_waliMatchedSantri.map((cs, cIdx) => {
+              const csLock = window.cekKunciKelasWali ? window.cekKunciKelasWali(cs, _waliPaymentData || window._waliPaymentData) : { locked: false };
+              const csBadge = csLock.locked
+                ? `<span class="badge bg-danger text-white ms-1"><i class="fas fa-lock me-1"></i>Terkunci</span>`
+                : `<span class="badge ${cIdx === _waliActiveSantriIdx ? 'bg-white text-primary' : 'bg-primary text-white'} ms-1">${cs.Kelas || '-'}</span>`;
+              return `
               <button type="button" class="btn ${cIdx === _waliActiveSantriIdx ? 'btn-primary fw-bold shadow' : 'btn-outline-primary bg-light'} px-3 py-2" onclick="pilihAnakSantriWali(${cIdx})" style="border-radius: 8px;">
                 <i class="fas fa-user-graduate me-1"></i> ${cs.Nama_Santri || cs.Nama || 'Santri ' + (cIdx+1)}
-                <span class="badge ${cIdx === _waliActiveSantriIdx ? 'bg-white text-primary' : 'bg-primary text-white'} ms-1">${cs.Kelas || '-'}</span>
-              </button>
-            `).join('')}
+                ${csBadge}
+              </button>`;
+            }).join('')}
           </div>
         </div>
       </div>
@@ -1846,17 +1951,24 @@ function renderDasborSantriWali() {
           <div class="text-center text-md-start flex-grow-1">
             <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 mb-2">
               <span class="badge bg-white text-success fw-bold px-2 py-1 shadow-sm"><i class="fas fa-id-card me-1"></i> NIS: ${nis}</span>
-              <span class="badge bg-warning text-dark fw-bold px-2 py-1 shadow-sm"><i class="fas fa-school me-1"></i> Kelas ${kelas}</span>
+              ${isKelasLocked
+                ? `<span class="badge bg-danger text-white fw-bold px-2 py-1 shadow-sm"><i class="fas fa-lock me-1"></i> Kelas Terkunci</span>`
+                : `<span class="badge bg-warning text-dark fw-bold px-2 py-1 shadow-sm"><i class="fas fa-school me-1"></i> Kelas ${kelas}</span>`
+              }
               <span class="badge bg-success-subtle text-white border border-white px-2 py-1">${status}</span>
             </div>
             <h2 class="fw-bold mb-1 text-white">${namaSantri}</h2>
-            <p class="mb-0 text-white-50 small"><i class="fas fa-map-marker-alt me-1"></i> Ruang: <strong>${lokasiKelas}</strong> | <i class="fas fa-clock me-1"></i> Jam Masuk: <strong>${jamMasuk}</strong></p>
+            ${isKelasLocked
+              ? `<p class="mb-0 text-white-50 small"><i class="fas fa-lock me-1"></i> Ruang &amp; Jam Masuk TA ${lockInfo.activeTa} terkunci — selesaikan tanggungan TA sebelumnya untuk membuka.</p>`
+              : `<p class="mb-0 text-white-50 small"><i class="fas fa-map-marker-alt me-1"></i> Ruang: <strong>${lokasiKelas}</strong> | <i class="fas fa-clock me-1"></i> Jam Masuk: <strong>${jamMasuk}</strong></p>`
+            }
           </div>
         </div>
       </div>
 
       <!-- Detail Biodata Lengkap Body -->
       <div class="card-body p-4 bg-white">
+        ${lockAlertHtml}
         <!-- Kartu Rekap Kehadiran & Total SIA -->
         <div class="p-3 mb-4 rounded-3 border bg-light shadow-sm" id="boxRekapPresensiWali">
           <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3 pb-2 border-bottom">
@@ -2023,6 +2135,22 @@ function renderDasborSantriWali() {
             </div>
 
             <!-- Box Wali Kelas -->
+            ${isKelasLocked ? `
+            <div class="p-3 rounded border border-danger-subtle bg-light shadow-sm">
+              <div class="d-flex align-items-center gap-3">
+                <div style="width: 58px; height: 58px; flex-shrink: 0; border-radius: 12px; background: #fde8e8; color: #dc3545;" class="d-flex justify-content-center align-items-center border border-danger-subtle">
+                  <i class="fas fa-lock fa-lg"></i>
+                </div>
+                <div class="flex-grow-1">
+                  <strong class="text-danger d-block mb-1">Informasi Kelas &amp; Wali Kelas Terkunci</strong>
+                  <small class="text-muted d-block mb-2">Selesaikan ${lockInfo.unpaidCount} tanggungan TA ${lockInfo.unpaidTas.join(', ')} terlebih dahulu untuk melihat kelas, jadwal, ruang, dan wali kelas ananda.</small>
+                  <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold" onclick="loadPage('pembayaran_wali')">
+                    <i class="fas fa-money-bill-wave me-1"></i> Cek &amp; Selesaikan Tagihan
+                  </button>
+                </div>
+              </div>
+            </div>
+            ` : `
             <div class="p-3 rounded border bg-white shadow-sm">
               <div class="d-flex align-items-center">
                 <div style="width: 65px; height: 85px; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: linear-gradient(135deg, var(--primary-color), #0d6efd);" class="me-3 border d-flex justify-content-center align-items-center shadow-sm">
@@ -2036,6 +2164,7 @@ function renderDasborSantriWali() {
                 </div>
               </div>
             </div>
+            `}
           </div>
         </div>
 
@@ -2048,9 +2177,15 @@ function renderDasborSantriWali() {
             </button>
           </div>
           <div class="col-md-4">
+            ${isKelasLocked ? `
+            <button class="btn btn-outline-danger w-100 py-2 fw-semibold text-start shadow-sm" onclick="Swal.fire({ icon: 'warning', title: 'Informasi Kelas Terkunci', html: 'Ananda masih memiliki <b>${lockInfo.unpaidCount} tanggungan</b> pada TA sebelumnya (<b>${lockInfo.unpaidTas.join(', ')}</b>).<br><br>Mohon selesaikan administrasi terlebih dahulu agar informasi kelas TA ${lockInfo.activeTa} terbuka otomatis.', confirmButtonText: 'Lihat Rincian Tagihan', showCancelButton: true, cancelButtonText: 'Tutup' }).then(r => { if (r.isConfirmed) loadPage('pembayaran_wali'); })">
+              <i class="fas fa-lock text-danger me-2 fs-5"></i> Informasi Kelas Terkunci
+            </button>
+            ` : `
             <button class="btn btn-outline-success w-100 py-2 fw-semibold text-start shadow-sm" onclick="loadPage('kelas')">
               <i class="fas fa-school text-primary me-2 fs-5"></i> Lihat Informasi & Jadwal Kelas
             </button>
+            `}
           </div>
           <div class="col-md-4">
             <button class="btn btn-outline-info w-100 py-2 fw-semibold text-start shadow-sm" onclick="loadPage('pengumuman')">
@@ -11814,6 +11949,7 @@ function fetchTagihanWali(matchedSantri) {
   google.script.run
     .withSuccessHandler(function(paymentResult) {
       _waliPaymentCache = paymentResult;
+      window._waliPaymentData = paymentResult;
       renderTagihanWaliComplete(matchedSantri, paymentResult);
     })
     .withFailureHandler(function(error) {
@@ -11885,12 +12021,17 @@ function renderTagihanWaliComplete(matchedSantri, paymentResult) {
             </div>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            ${matchedSantri.map((cs, cIdx) => `
+            ${matchedSantri.map((cs, cIdx) => {
+              const csLock = window.cekKunciKelasWali ? window.cekKunciKelasWali(cs, paymentResult) : { locked: false };
+              const csBadge = csLock.locked
+                ? `<span class="badge bg-danger text-white ms-1"><i class="fas fa-lock me-1"></i>Terkunci</span>`
+                : `<span class="badge ${cIdx === activeIdx ? 'bg-white text-primary' : 'bg-primary text-white'} ms-1">${cs.Kelas || '-'}</span>`;
+              return `
               <button type="button" class="btn ${cIdx === activeIdx ? 'btn-primary fw-bold shadow' : 'btn-outline-primary bg-light'} px-3 py-2" onclick="pilihAnakPembayaranWali(${cIdx})" style="border-radius: 8px;">
                 <i class="fas fa-user-graduate me-1"></i> ${cs.Nama_Santri || cs.Nama || 'Santri ' + (cIdx+1)}
-                <span class="badge ${cIdx === activeIdx ? 'bg-white text-primary' : 'bg-primary text-white'} ms-1">${cs.Kelas || '-'}</span>
-              </button>
-            `).join('')}
+                ${csBadge}
+              </button>`;
+            }).join('')}
           </div>
         </div>
       </div>
@@ -11993,6 +12134,11 @@ function renderTagihanWaliComplete(matchedSantri, paymentResult) {
   const totalTunggakan = tagihanBelumLunas.reduce((sum, p) => sum + parseFloat(p.nominal || 0), 0);
   const waBendahara = "6282132733855";
 
+  const santriLockInfo = window.cekKunciKelasWali ? window.cekKunciKelasWali(santri, paymentResult) : { locked: false };
+  const kelasHeaderBadge = santriLockInfo.locked
+    ? `<span class="badge bg-danger-subtle text-danger border border-danger"><i class="fas fa-lock me-1"></i>Kelas Terkunci</span>`
+    : `<strong class="text-dark">${santri.Kelas || '-'}</strong>`;
+
   let html = `
     ${childSwitcher}
 
@@ -12005,7 +12151,7 @@ function renderTagihanWaliComplete(matchedSantri, paymentResult) {
           </div>
           <div>
             <h5 class="fw-bold mb-0 text-dark">${santri.Nama_Santri}</h5>
-            <small class="text-muted">NIS: <strong class="text-dark">${santri.NIS}</strong> &bull; Kelas: <strong class="text-dark">${santri.Kelas || '-'}</strong></small>
+            <small class="text-muted">NIS: <strong class="text-dark">${santri.NIS}</strong> &bull; Kelas: ${kelasHeaderBadge}</small>
           </div>
         </div>
         <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" onclick="loadPembayaranWali(true)" title="Perbarui Data Tagihan">
@@ -12041,7 +12187,7 @@ function renderTagihanWaliComplete(matchedSantri, paymentResult) {
           <span class="text-danger fw-semibold d-block small mb-1"><i class="fas fa-exclamation-circle me-1"></i> Total Tagihan Tertunggak</span>
           <h2 class="fw-bold text-danger mb-0">${formatRupiah(totalTunggakan)}</h2>
         </div>
-        <a href="https://wa.me/${waBendahara}?text=Assalamualaikum%20Bendahara%20TPQ,%20saya%20Wali%20dari%20Santri%20bernama%20${encodeURIComponent(santri.Nama_Santri)}%20(NIS:%20${santri.NIS},%20Kelas:%20${encodeURIComponent(santri.Kelas || '-')}).%20Saya%20ingin%20mengkonfirmasi%20pembayaran..." 
+        <a href="https://wa.me/${waBendahara}?text=Assalamualaikum%20Bendahara%20TPQ,%20saya%20Wali%20dari%20Santri%20bernama%20${encodeURIComponent(santri.Nama_Santri)}%20(NIS:%20${santri.NIS}${santriLockInfo.locked ? '' : ',%20Kelas:%20' + encodeURIComponent(santri.Kelas || '-')}).%20Saya%20ingin%20mengkonfirmasi%20pembayaran..." 
            target="_blank" 
            class="btn btn-success fw-bold px-4 py-2 shadow-sm rounded-pill">
           <i class="fab fa-whatsapp fs-5 me-2"></i> Konfirmasi Pembayaran via WA
@@ -12132,7 +12278,7 @@ function renderTagihanWaliComplete(matchedSantri, paymentResult) {
       </div>
       <div class="card-footer bg-light p-3 text-center border-top">
         <small class="text-muted d-block mb-2">Punya pertanyaan seputar tagihan atau ingin konfirmasi bukti transfer?</small>
-        <a href="https://wa.me/${waBendahara}?text=Assalamualaikum%20Bendahara%20TPQ,%20saya%20Wali%20dari%20Santri%20bernama%20${encodeURIComponent(santri.Nama_Santri)}%20(NIS:%20${santri.NIS},%20Kelas:%20${encodeURIComponent(santri.Kelas || '-')}).%20Saya%20ingin%20bertanya%20mengenai%20pembayaran..." 
+        <a href="https://wa.me/${waBendahara}?text=Assalamualaikum%20Bendahara%20TPQ,%20saya%20Wali%20dari%20Santri%20bernama%20${encodeURIComponent(santri.Nama_Santri)}%20(NIS:%20${santri.NIS}${santriLockInfo.locked ? '' : ',%20Kelas:%20' + encodeURIComponent(santri.Kelas || '-')}).%20Saya%20ingin%20bertanya%20mengenai%20pembayaran..." 
            target="_blank" 
            class="btn btn-outline-success btn-sm rounded-pill px-4 fw-semibold shadow-sm">
           <i class="fab fa-whatsapp me-1"></i> Hubungi Bendahara TPQ (0821-3273-3855)
@@ -14297,6 +14443,8 @@ function loadKelasPage() {
   const contentArea = document.getElementById('contentArea');
   const isAdminKelas = typeof currentUser !== 'undefined' && currentUser &&
     (currentUser.role === 'super_admin' || currentUser.role === 'admin');
+  const isWaliSantriKelas = typeof currentUser !== 'undefined' && currentUser &&
+    (currentUser.role === 'wali_santri' || currentUser.role === 'santri');
 
   contentArea.innerHTML = `
     <div class="content-card">
@@ -14306,11 +14454,12 @@ function loadKelasPage() {
             <i class="fas fa-school me-1"></i> Rekap Data Kelas
           </a>
         </li>
+        ${!isWaliSantriKelas ? `
         <li class="nav-item">
           <a class="nav-link" data-bs-toggle="tab" href="#tabRiwayatKelas" onclick="loadRiwayatKelasTab(false)">
             <i class="fas fa-history text-primary me-1"></i> Riwayat Kelas Santri
           </a>
-        </li>
+        </li>` : ''}
         ${isAdminKelas ? `
         <li class="nav-item">
           <a class="nav-link" data-bs-toggle="tab" href="#tabProsesKelasBaru" onclick="initProsesKelasBaruTab()">
