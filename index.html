@@ -5796,29 +5796,16 @@ function loadBendaharaPage() {
                                 </div>
                             </div>
 
-                            <!-- FORM TAGIHAN TUNGGAL -->
+                            <!-- FORM TAGIHAN TUNGGAL / CUSTOM (BISA TAMBAH BANYAK ITEM & KATEGORI CUSTOM) -->
                             <div id="boxModeTunggal">
-                                <div class="mb-2">
-                                    <label class="form-label small fw-bold mb-1">Nama Tagihan <span class="text-danger">*</span></label>
-                                    <input type="text" id="newTagihanNama" class="form-control form-control-sm" placeholder="Contoh: DAFTAR ULANG atau UJIAN TA. 20271">
+                                <datalist id="bendKategoriDatalist"></datalist>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label small fw-bold mb-0">Daftar Tagihan <span class="text-danger">*</span></label>
+                                    <button type="button" class="btn btn-outline-success btn-sm py-0 px-2 fw-semibold" style="font-size: 0.74rem;" onclick="tambahBarisTagihanTunggal()">
+                                        <i class="fas fa-plus me-1"></i> Tambah Tagihan
+                                    </button>
                                 </div>
-                                <div class="row g-2 mb-3">
-                                    <div class="col-6">
-                                        <label class="form-label small fw-bold mb-1">Nominal (Rp) <span class="text-danger">*</span></label>
-                                        <input type="number" id="newTagihanNominal" class="form-control form-control-sm" value="50000" min="0" step="1000">
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label small fw-bold mb-1">Kategori</label>
-                                        <select id="newTagihanKategori" class="form-select form-select-sm">
-                                            <option value="SPP / Syahriyah">SPP / Syahriyah</option>
-                                            <option value="Daftar Ulang">Daftar Ulang</option>
-                                            <option value="Ujian">Ujian</option>
-                                            <option value="Iuran / Kegiatan">Iuran / Kegiatan</option>
-                                            <option value="Buku / Seragam">Buku / Seragam</option>
-                                            <option value="Lainnya">Lainnya</option>
-                                        </select>
-                                    </div>
-                                </div>
+                                <div id="tunggalItemsContainer" class="d-flex flex-column gap-2 mb-3"></div>
                             </div>
 
                             <!-- FORM GENERATE SPP BULANAN -->
@@ -6025,6 +6012,7 @@ function loadBendaharaPage() {
     window.bendFilteredData = [];
     window.bendMasterTagihan = [];
     window.bendTaList = [];
+    window.bendTaAktif = '';
     window.bendHeadersByTa = {};
 
     const role = (window.currentUser && window.currentUser.role) || '';
@@ -6033,6 +6021,7 @@ function loadBendaharaPage() {
       migCard.style.display = 'block';
     }
 
+    resetBarisTagihanTunggal();
     initSppBulanGrid();
     loadData();
   }, 60);
@@ -6124,6 +6113,7 @@ function loadData() {
       }
       window.bendMasterTagihan = res.masterTagihan || [];
       window.bendHeadersByTa = res.headersByTa || {};
+      window.bendTaAktif = String(res.tahunAjaranAktif || '').trim();
       window.bendTaList = (res.tahunAjaranList && res.tahunAjaranList.length)
         ? res.tahunAjaranList
         : Object.keys(window.bendHeadersByTa).sort((a, b) => b.localeCompare(a));
@@ -6173,7 +6163,9 @@ function isiFilterTahunAjaran() {
     if (prevMasterTa && window.bendTaList.includes(prevMasterTa)) masterTaFilter.value = prevMasterTa;
   }
   if (datalist) {
-    const suggestions = new Set(window.bendTaList);
+    const suggestions = new Set();
+    if (window.bendTaAktif) suggestions.add(window.bendTaAktif);
+    window.bendTaList.forEach(t => suggestions.add(t));
     if (window.bendTaList.length > 0) {
       const latest = window.bendTaList[0];
       const yr = parseInt(latest.slice(0, 4), 10);
@@ -6741,11 +6733,100 @@ function updateSppBatchPreview() {
     items.map(it => `<span class="badge bg-light text-dark border me-1 mb-1">${bendEsc_(it.nama_tagihan)}</span>`).join('');
 }
 
+const BEND_DEFAULT_KATEGORI_ = [
+  'SPP / Syahriyah',
+  'Daftar Ulang',
+  'Ujian',
+  'Iuran / Kegiatan',
+  'Buku / Seragam',
+  'Wisuda',
+  'Infaq / Pembangunan',
+  'Lainnya'
+];
+
+function isiKategoriDatalistBendahara() {
+  const dl = document.getElementById('bendKategoriDatalist');
+  if (!dl) return;
+  const katSet = new Set(BEND_DEFAULT_KATEGORI_);
+  (window.bendMasterTagihan || []).forEach(m => {
+    const k = String(m.kategori || '').trim();
+    if (k) katSet.add(k);
+  });
+  dl.innerHTML = Array.from(katSet).map(k => `<option value="${bendEsc_(k)}">`).join('');
+}
+
+function tambahBarisTagihanTunggal(defaultNama, defaultNominal, defaultKat) {
+  const cont = document.getElementById('tunggalItemsContainer');
+  if (!cont) return;
+  const idx = cont.querySelectorAll('.tunggal-item-row').length + 1;
+  const rowDiv = document.createElement('div');
+  rowDiv.className = 'tunggal-item-row border rounded p-2 bg-light position-relative';
+  rowDiv.innerHTML = `
+    <div class="d-flex justify-content-between align-items-center mb-1">
+      <span class="badge bg-secondary-subtle text-secondary tunggal-row-label" style="font-size:0.68rem;">Tagihan #${idx}</span>
+      <button type="button" class="btn btn-link text-danger p-0 btn-hapus-baris-tunggal" style="font-size:0.78rem; text-decoration:none;" title="Hapus baris" onclick="hapusBarisTagihanTunggal(this)">
+        <i class="fas fa-times-circle"></i>
+      </button>
+    </div>
+    <div class="mb-2">
+      <input type="text" class="form-control form-control-sm inp-tunggal-nama" placeholder="Nama Tagihan (mis. DAFTAR ULANG TA. 20271)" value="${bendEsc_(defaultNama || '')}">
+    </div>
+    <div class="row g-2">
+      <div class="col-5">
+        <input type="number" class="form-control form-control-sm inp-tunggal-nominal" placeholder="Nominal (Rp)" value="${defaultNominal !== undefined ? defaultNominal : 50000}" min="0" step="1000">
+      </div>
+      <div class="col-7">
+        <input type="text" class="form-control form-control-sm inp-tunggal-kategori" list="bendKategoriDatalist" placeholder="Pilih / ketik kategori custom" value="${bendEsc_(defaultKat || '')}">
+      </div>
+    </div>`;
+  cont.appendChild(rowDiv);
+  updateNomorBarisTagihanTunggal_();
+}
+
+function hapusBarisTagihanTunggal(btn) {
+  const cont = document.getElementById('tunggalItemsContainer');
+  if (!cont) return;
+  const rows = cont.querySelectorAll('.tunggal-item-row');
+  if (rows.length <= 1) {
+    // Kosongkan saja jika tinggal 1 baris
+    const r = rows[0];
+    if (r) {
+      r.querySelector('.inp-tunggal-nama').value = '';
+      r.querySelector('.inp-tunggal-nominal').value = 50000;
+      r.querySelector('.inp-tunggal-kategori').value = '';
+    }
+    return;
+  }
+  const row = btn.closest('.tunggal-item-row');
+  if (row) row.remove();
+  updateNomorBarisTagihanTunggal_();
+}
+
+function updateNomorBarisTagihanTunggal_() {
+  const cont = document.getElementById('tunggalItemsContainer');
+  if (!cont) return;
+  const rows = cont.querySelectorAll('.tunggal-item-row');
+  rows.forEach((r, i) => {
+    const lbl = r.querySelector('.tunggal-row-label');
+    if (lbl) lbl.textContent = `Tagihan #${i + 1}`;
+    const btnDel = r.querySelector('.btn-hapus-baris-tunggal');
+    if (btnDel) btnDel.style.visibility = rows.length > 1 ? 'visible' : 'hidden';
+  });
+}
+
+function resetBarisTagihanTunggal() {
+  const cont = document.getElementById('tunggalItemsContainer');
+  if (!cont) return;
+  cont.innerHTML = '';
+  tambahBarisTagihanTunggal('', 50000, '');
+}
+
 function populateFormBuatTagihanDefaults() {
   const taInput = document.getElementById('newTagihanTa');
-  if (taInput && !taInput.value && window.bendTaList.length > 0) {
-    taInput.value = window.bendTaList[0];
+  if (taInput && !taInput.value) {
+    taInput.value = window.bendTaAktif || (window.bendTaList.length > 0 ? window.bendTaList[0] : '');
   }
+  isiKategoriDatalistBendahara();
 
   const aktifList = (window.dataAsli || []).filter(s => s.isAktif !== false);
   const infoAktif = document.getElementById('infoJumlahAktifTarget');
@@ -6808,14 +6889,20 @@ function submitBuatTagihanBaru() {
       return;
     }
   } else {
-    const nama = (document.getElementById('newTagihanNama').value || '').trim();
-    const nom = Number(document.getElementById('newTagihanNominal').value) || 0;
-    const kat = document.getElementById('newTagihanKategori').value;
-    if (!nama) {
-      Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Nama tagihan wajib diisi.' });
+    const rows = Array.from(document.querySelectorAll('#tunggalItemsContainer .tunggal-item-row'));
+    items = [];
+    rows.forEach(r => {
+      const nama = (r.querySelector('.inp-tunggal-nama')?.value || '').trim();
+      const nom = Number(r.querySelector('.inp-tunggal-nominal')?.value) || 0;
+      const kat = (r.querySelector('.inp-tunggal-kategori')?.value || '').trim() || 'Lainnya';
+      if (nama) {
+        items.push({ nama_tagihan: nama, nominal: nom, kategori: kat });
+      }
+    });
+    if (items.length === 0) {
+      Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Isi minimal satu Nama Tagihan.' });
       return;
     }
-    items = [{ nama_tagihan: nama, nominal: nom, kategori: kat }];
   }
 
   const targetMode = document.getElementById('newTagihanTargetMode').value;
@@ -6860,7 +6947,7 @@ function submitBuatTagihanBaru() {
       .withSuccessHandler(res => {
         if (res && res.success) {
           Swal.fire({ icon: 'success', title: 'Berhasil!', text: res.message });
-          document.getElementById('newTagihanNama').value = '';
+          resetBarisTagihanTunggal();
           pilihPresetBulanSpp('clear');
           loadData();
         } else {
