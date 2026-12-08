@@ -5861,9 +5861,14 @@ function loadBendaharaPage() {
                     <div class="pembayaran-card">
                         <div class="pembayaran-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <span><i class="fas fa-list-alt me-1 text-primary"></i> Daftar Master Tagihan</span>
-                            <select id="masterTaFilter" class="form-select form-select-sm" style="width: auto; min-width: 150px;" onchange="renderMasterTagihanTable()">
-                                <option value="">Semua Tahun Ajaran</option>
-                            </select>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <button type="button" class="btn btn-outline-success btn-sm fw-semibold" title="Susulkan tagihan TA terpilih ke semua santri aktif yang belum kebagian" onclick="susulkanTagihanMasterUI('')">
+                                    <i class="fas fa-user-plus me-1"></i> Susulkan ke Santri Aktif
+                                </button>
+                                <select id="masterTaFilter" class="form-select form-select-sm" style="width: auto; min-width: 145px;" onchange="renderMasterTagihanTable()">
+                                    <option value="">Semua Tahun Ajaran</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="card-body p-3">
                             <div class="table-responsive">
@@ -5874,7 +5879,7 @@ function loadBendaharaPage() {
                                             <th>Nama Tagihan</th>
                                             <th class="text-end">Nominal</th>
                                             <th class="text-center">Progress</th>
-                                            <th class="text-center" style="width: 70px;">Aksi</th>
+                                            <th class="text-center" style="width: 96px;">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody id="masterTagihanBody">
@@ -6579,7 +6584,33 @@ function bukaModalKelolaStatus(nisEncoded) {
         <div class="fw-bold">${bendEsc_(siswa.nama)}</div>
         <small class="text-muted">NIS: ${bendEsc_(siswa.nis)} &bull; Kelas: ${bendEsc_(siswa.kelas || '-')}</small>
       </div>
-      <small class="text-muted">Ubah status ke <b>LUNAS</b>, <b>BELUM</b>, atau <b>BEBAS</b> (keringanan)</small>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-success btn-sm fw-semibold" onclick="toggleBoxSuntikTagihan()">
+          <i class="fas fa-syringe me-1"></i> + Suntikkan Tagihan
+        </button>
+      </div>
+    </div>
+
+    <!-- PANEL SUNTIKKAN TAGIHAN DARI MASTER (UNTUK SANTRI BARU AKTIF / TERLEWAT) -->
+    <div id="boxSuntikTagihanSantri" class="card border-success mb-3 shadow-sm" style="display: none;">
+      <div class="card-header bg-success-subtle text-success fw-bold py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="font-size:0.84rem;">
+        <span><i class="fas fa-plus-circle me-1"></i> Suntikkan Tagihan dari Master ke ${bendEsc_(siswa.nama)}</span>
+        <select id="suntikTaSelect" class="form-select form-select-sm" style="width:auto; min-width:120px;" onchange="renderSuntikTagihanChecklist('${encodeURIComponent(siswa.nis)}')">
+          ${(window.bendTaList || []).map(t => `<option value="${bendEsc_(t)}" ${t === (window.bendTaAktif || (window.bendTaList[0] || '')) ? 'selected' : ''}>TA ${bendEsc_(t)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="card-body p-3">
+        <div id="suntikChecklistContainer" class="mb-2"></div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div class="form-check form-check-sm mb-0">
+            <input class="form-check-input" type="checkbox" id="checkAllSuntik" onchange="document.querySelectorAll('.cb-suntik-tagihan').forEach(c => c.checked = this.checked)">
+            <label class="form-check-label small fw-semibold text-primary" for="checkAllSuntik">Pilih Semua</label>
+          </div>
+          <button type="button" class="btn btn-success btn-sm fw-bold px-3" onclick="submitSuntikTagihanSantri('${encodeURIComponent(siswa.nis)}')">
+            <i class="fas fa-paper-plane me-1"></i> Terbitkan ke Santri Ini
+          </button>
+        </div>
+      </div>
     </div>`;
 
   if (taKeys.length === 0) {
@@ -6633,7 +6664,86 @@ function bukaModalKelolaStatus(nisEncoded) {
   }
 
   document.getElementById('kelolaStatusBody').innerHTML = bodyHtml;
+  renderSuntikTagihanChecklist(encodeURIComponent(siswa.nis));
   bootstrap.Modal.getOrCreateInstance(document.getElementById('kelolaStatusModal')).show();
+}
+
+function toggleBoxSuntikTagihan() {
+  const box = document.getElementById('boxSuntikTagihanSantri');
+  if (!box) return;
+  box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
+}
+
+function renderSuntikTagihanChecklist(nisEncoded) {
+  const cont = document.getElementById('suntikChecklistContainer');
+  const taSel = document.getElementById('suntikTaSelect');
+  if (!cont || !taSel) return;
+
+  const nis = decodeURIComponent(nisEncoded);
+  const siswa = bendFindSiswa_(nis);
+  const ta = taSel.value;
+  const taMap = bendGetTaMap_(siswa);
+  const existingObj = (ta && taMap[ta]) ? taMap[ta] : {};
+  const existingIds = new Set(Object.values(existingObj).map(x => String(x.id_tagihan || '').trim()));
+  const existingNames = new Set(Object.keys(existingObj).map(n => n.toLowerCase()));
+
+  const available = (window.bendMasterTagihan || [])
+    .filter(m => m.tahun_ajaran === ta && !existingIds.has(m.id_tagihan) && !existingNames.has(m.nama_tagihan.toLowerCase()))
+    .sort((a, b) => a.urutan - b.urutan);
+
+  const checkAll = document.getElementById('checkAllSuntik');
+  if (checkAll) checkAll.checked = false;
+
+  if (available.length === 0) {
+    cont.innerHTML = `<div class="small text-success fw-semibold"><i class="fas fa-check-circle me-1"></i>Santri ini sudah memiliki semua tagihan di TA ${bendEsc_(ta)}.</div>`;
+    return;
+  }
+
+  cont.innerHTML = `<div class="row g-1" style="max-height:170px; overflow-y:auto;">` +
+    available.map((m, i) => `
+      <div class="col-md-6">
+        <div class="form-check form-check-sm border rounded px-2 py-1 bg-light">
+          <input class="form-check-input cb-suntik-tagihan ms-0 me-1" type="checkbox" value="${bendEsc_(m.id_tagihan)}" id="cbSuntik${i}">
+          <label class="form-check-label small d-flex justify-content-between w-100" for="cbSuntik${i}" style="cursor:pointer;">
+            <span>${bendEsc_(m.nama_tagihan)}</span>
+            <span class="fw-bold text-primary ms-1 text-nowrap">${bendRp_(m.nominal)}</span>
+          </label>
+        </div>
+      </div>`).join('') +
+    `</div>`;
+}
+
+function submitSuntikTagihanSantri(nisEncoded) {
+  const nis = decodeURIComponent(nisEncoded);
+  const selectedIds = Array.from(document.querySelectorAll('.cb-suntik-tagihan:checked')).map(c => c.value);
+  if (selectedIds.length === 0) {
+    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Centang minimal satu tagihan yang ingin disuntikkan.' });
+    return;
+  }
+
+  Swal.fire({ title: 'Menyuntikkan tagihan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res && res.success) {
+        Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message, timer: 1400, showConfirmButton: false });
+        google.script.run
+          .withSuccessHandler(fresh => {
+            if (fresh && !fresh.error) {
+              window.bendMasterTagihan = fresh.masterTagihan || [];
+              window.bendHeadersByTa = fresh.headersByTa || {};
+              window.bendTaAktif = String(fresh.tahunAjaranAktif || '').trim();
+              window.bendTaList = fresh.tahunAjaranList || [];
+              prosesData(fresh.students || []);
+              bukaModalKelolaStatus(nisEncoded);
+            }
+          })
+          .getPaymentStatus();
+      } else {
+        Swal.fire({ icon: 'error', title: 'Gagal', text: (res && res.message) || 'Gagal menyuntikkan tagihan.' });
+      }
+    })
+    .withFailureHandler(err => Swal.fire({ icon: 'error', title: 'Error', text: err.toString() }))
+    .suntikkanTagihanKeSantri(nis, selectedIds, bendActorName_());
 }
 
 function ubahStatusSatuItem(nisEnc, taEnc, itemEnc, statusBaru) {
@@ -7010,13 +7120,56 @@ function renderMasterTagihanTable() {
           <span class="badge bg-success-subtle text-success">${st.lunas} Lunas</span>
           <span class="badge bg-danger-subtle text-danger">${st.belum} Belum</span>
         </td>
-        <td class="text-center">
+        <td class="text-center text-nowrap">
+          <button class="btn btn-outline-success btn-sm py-0 px-2 me-1" title="Susulkan tagihan ini ke santri aktif yang belum kebagian" onclick="susulkanTagihanMasterUI('${encodeURIComponent(m.id_tagihan)}','${encodeURIComponent(m.tahun_ajaran)}','${encodeURIComponent(m.nama_tagihan)}')">
+            <i class="fas fa-user-plus"></i>
+          </button>
           <button class="btn btn-outline-danger btn-sm py-0 px-2" title="Hapus tagihan belum lunas" onclick="hapusMasterTagihanUI('${encodeURIComponent(m.id_tagihan)}','${encodeURIComponent(m.nama_tagihan)}')">
             <i class="fas fa-trash-alt"></i>
           </button>
         </td>
       </tr>`;
   }).join('');
+}
+
+function susulkanTagihanMasterUI(idEnc, taEnc, namaEnc) {
+  const idTag = idEnc ? decodeURIComponent(idEnc) : '';
+  const filterTa = (document.getElementById('masterTaFilter') || {}).value || '';
+  const ta = taEnc ? decodeURIComponent(taEnc) : (filterTa || window.bendTaAktif || (window.bendTaList[0] || ''));
+  const nama = namaEnc ? decodeURIComponent(namaEnc) : '';
+
+  if (!idTag && !ta) {
+    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih Tahun Ajaran terlebih dahulu di filter Master Tagihan.' });
+    return;
+  }
+
+  const desc = idTag
+    ? `Tagihan <b>${bendEsc_(nama)}</b> (TA ${bendEsc_(ta)}) akan disusulkan otomatis ke seluruh <b>Santri Aktif</b> yang belum memilikinya.`
+    : `Seluruh tagihan Master pada <b>TA ${bendEsc_(ta)}</b> akan disusulkan otomatis ke seluruh <b>Santri Aktif</b> yang belum kebagian (misalnya santri yang baru aktif kembali).`;
+
+  Swal.fire({
+    title: 'Susulkan ke Santri Aktif?',
+    html: desc + '<br><small class="text-muted">Santri yang sudah memiliki tagihan ini tidak akan diduplikasi.</small>',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#198754',
+    confirmButtonText: 'Ya, Susulkan',
+    cancelButtonText: 'Batal'
+  }).then(result => {
+    if (!result.isConfirmed) return;
+    Swal.fire({ title: 'Menyusulkan tagihan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success) {
+          Swal.fire({ icon: 'success', title: 'Selesai', text: res.message });
+          loadData();
+        } else {
+          Swal.fire({ icon: 'error', title: 'Gagal', text: (res && res.message) || 'Gagal menyusulkan tagihan.' });
+        }
+      })
+      .withFailureHandler(err => Swal.fire({ icon: 'error', title: 'Error', text: err.toString() }))
+      .susulkanTagihanMasterKeSantriAktif(ta, idTag, bendActorName_());
+  });
 }
 
 function hapusMasterTagihanUI(idEnc, namaEnc) {
