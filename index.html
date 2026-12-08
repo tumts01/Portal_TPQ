@@ -3816,7 +3816,10 @@ function loadSantriPage() {
   contentArea.innerHTML = `
     <div class="content-card">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5>Data Induk Santri</h5>
+        <div class="d-flex align-items-center gap-2">
+          <h5 class="mb-0">Data Induk Santri</h5>
+          <span class="badge bg-success-subtle text-success border border-success-subtle">Santri Aktif</span>
+        </div>
         <div>
           <button class="btn btn-success btn-sm me-2" onclick="exportSantriExcel()">
             <i class="fas fa-file-excel"></i> Export Excel
@@ -3966,8 +3969,10 @@ function loadSantriData() {
       let filterOpts = '<option value="">Semua Kelas</option>';
       
       (kelasList || []).forEach(k => {
-        options += '<option value="' + (k.Nama_Kelas || k['Nama Kelas']) + '">' + (k.Nama_Kelas || k['Nama Kelas']) + '</option>';
-        filterOpts += '<option value="' + (k.Nama_Kelas || k['Nama Kelas']) + '">' + (k.Nama_Kelas || k['Nama Kelas']) + '</option>';
+        const kName = String(k.Nama_Kelas || k['Nama Kelas'] || '').trim();
+        const kUp = kName.toUpperCase();
+        if (!kName || kUp === 'RAPAT' || kUp === 'ISTIGHOSAH' || kUp === 'LAIN-LAIN') return;
+        options += '<option value="' + kName + '">' + kName + '</option>';
       });
       
       if(selectForm) selectForm.innerHTML = options;
@@ -3977,10 +3982,14 @@ function loadSantriData() {
     })
     .withFailureHandler(function(e) {
       console.error('getKelasList error:', e);
-      document.getElementById('santriTableBody').innerHTML = '<tr><td colspan="9" class="text-center text-danger">Error Load Kelas: ' + e.message + '</td></tr>';
+      document.getElementById('santriTableBody').innerHTML = '<tr><td colspan="11" class="text-center text-danger">Error Load Kelas: ' + e.message + '</td></tr>';
       fetchSantriList(); // fallback
     })
     .getKelasList();
+}
+
+function isSantriAktif_(s) {
+  return String((s && s.Status) || '').trim().toLowerCase() === 'aktif';
 }
 
 function fetchSantriList() {
@@ -3988,23 +3997,38 @@ function fetchSantriList() {
   google.script.run
     .withSuccessHandler(function(santriList) {
       console.log('getSantriList sukses', santriList);
-      _santriCache = santriList || [];
-      renderSantriTable(_santriCache);
+      // Hanya tampilkan santri dengan status AKTIF
+      _santriCache = (santriList || []).filter(isSantriAktif_);
+
+      // Isi filter kelas hanya dari kelas santri aktif
+      const selectFilter = document.getElementById('filterKelasSantri');
+      if (selectFilter) {
+        const prevVal = selectFilter.value;
+        const aktifKelasSet = Array.from(new Set(_santriCache.map(s => String(s.Kelas || '').trim()).filter(k => k && k !== '-'))).sort();
+        selectFilter.innerHTML = '<option value="">Semua Kelas</option>' +
+          aktifKelasSet.map(k => '<option value="' + k + '">' + k + '</option>').join('');
+        if (prevVal && aktifKelasSet.includes(prevVal)) selectFilter.value = prevVal;
+      }
+
+      filterSantri();
     })
     .withFailureHandler(function(e) {
       console.error('getSantriList error:', e);
-      document.getElementById('santriTableBody').innerHTML = '<tr><td colspan="9" class="text-center text-danger">Gagal memuat data santri: ' + e.message + '</td></tr>';
+      document.getElementById('santriTableBody').innerHTML = '<tr><td colspan="11" class="text-center text-danger">Gagal memuat data santri: ' + e.message + '</td></tr>';
       showToast('Gagal memuat data santri: ' + e.message, 'error');
     })
     .getSantriList();
 }
 
 function filterSantri() {
-  const searchTerm = document.getElementById('searchSantri').value.toLowerCase();
+  const searchTerm = (document.getElementById('searchSantri').value || '').toLowerCase().trim();
   const filterKelas = document.getElementById('filterKelasSantri').value;
   
   const filtered = _santriCache.filter(s => {
-    const matchName = (s.Nama_Santri || '').toLowerCase().includes(searchTerm);
+    if (!isSantriAktif_(s)) return false;
+    const matchName = !searchTerm ||
+      String(s.Nama_Santri || s['Nama Santri'] || '').toLowerCase().includes(searchTerm) ||
+      String(s.NIS || '').toLowerCase().includes(searchTerm);
     const matchKelas = filterKelas === '' || s.Kelas === filterKelas;
     return matchName && matchKelas;
   });
@@ -4454,7 +4478,7 @@ function exportSantriExcel() {
     showLoading('Mengambil data santri...');
     google.script.run
       .withSuccessHandler(function(santriList) {
-        _santriCache = santriList || [];
+        _santriCache = (santriList || []).filter(isSantriAktif_);
         doExport(_santriCache);
       })
       .withFailureHandler(function(e) {
