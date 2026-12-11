@@ -5036,37 +5036,67 @@ function renderPresensiTable(kelas, santriList, container) {
   let html = '';
   
   if (filtered.length > 0) {
+    const nilaiBtnsDef = [
+      { val: 'B', cls: 'outline-success', title: 'Baik (95)' },
+      { val: 'B-', cls: 'outline-info', title: 'Baik Kurang (90)' },
+      { val: 'C+', cls: 'outline-primary', title: 'Cukup Plus (83)' },
+      { val: 'C', cls: 'outline-warning', title: 'Cukup (80)' },
+      { val: 'C-', cls: 'outline-secondary', title: 'Cukup Kurang (73)' },
+      { val: 'K', cls: 'outline-danger', title: 'Kurang (70)' }
+    ];
     html += `
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 p-2 rounded border bg-light">
+        <div class="small fw-semibold text-dark">
+          <i class="fas fa-star text-warning me-1"></i> Set Cepat Nilai Harian <span class="text-muted fw-normal">(semua santri Hadir)</span>:
+        </div>
+        <div class="d-flex flex-wrap gap-1">
+          ${nilaiBtnsDef.map(n => `<button type="button" class="btn btn-sm btn-${n.cls} py-0 px-2 fw-bold" title="Set semua Hadir = ${n.title}" onclick="setSemuaNilaiHarian('${n.val}')">${n.val}</button>`).join('')}
+          <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" title="Kosongkan semua nilai harian" onclick="setSemuaNilaiHarian('')"><i class="fas fa-eraser me-1"></i>Reset</button>
+        </div>
+      </div>
       <div class="table-responsive">
-        <table class="table table-bordered">
+        <table class="table table-bordered table-hover align-middle">
           <thead class="table-light">
             <tr>
-              <th>No</th>
-              <th>NIS</th>
+              <th width="45" class="text-center">No</th>
+              <th width="95">NIS</th>
               <th>Nama Santri</th>
-              <th width="200">Status Kehadiran</th>
+              <th width="175" class="text-center">Status Kehadiran</th>
+              <th width="255" class="text-center">Nilai Keseharian (B/C/K)</th>
             </tr>
           </thead>
           <tbody>
-            ${filtered.map((s, i) => `
-              <tr>
-                <td>${i+1}</td>
-                <td>${s.NIS || '-'}</td>
-                <td>${s.Nama_Santri}</td>
+            ${filtered.map((s, i) => {
+              const nisVal = String(s.NIS || '').trim();
+              const rowKey = nisVal || ('row_' + i);
+              return `
+              <tr data-row-key="${rowKey}">
+                <td class="text-center text-muted small">${i+1}</td>
+                <td class="small font-monospace">${nisVal || '-'}</td>
+                <td class="fw-semibold">${s.Nama_Santri}</td>
                 <td>
                   <div class="btn-group w-100" role="group">
-                    <input type="radio" class="btn-check" name="status_${s.NIS}" id="h_${s.NIS}" value="H" checked>
-                    <label class="btn btn-outline-success btn-sm" for="h_${s.NIS}">H</label>
-                    <input type="radio" class="btn-check" name="status_${s.NIS}" id="s_${s.NIS}" value="S">
-                    <label class="btn btn-outline-warning btn-sm" for="s_${s.NIS}">S</label>
-                    <input type="radio" class="btn-check" name="status_${s.NIS}" id="i_${s.NIS}" value="I">
-                    <label class="btn btn-outline-info btn-sm" for="i_${s.NIS}">I</label>
-                    <input type="radio" class="btn-check" name="status_${s.NIS}" id="a_${s.NIS}" value="A">
-                    <label class="btn btn-outline-danger btn-sm" for="a_${s.NIS}">A</label>
+                    <input type="radio" class="btn-check" name="status_${rowKey}" id="h_${rowKey}" value="H" checked onchange="onPresensiStatusChange('${rowKey}', 'H')">
+                    <label class="btn btn-outline-success btn-sm" for="h_${rowKey}">H</label>
+                    <input type="radio" class="btn-check" name="status_${rowKey}" id="s_${rowKey}" value="S" onchange="onPresensiStatusChange('${rowKey}', 'S')">
+                    <label class="btn btn-outline-warning btn-sm" for="s_${rowKey}">S</label>
+                    <input type="radio" class="btn-check" name="status_${rowKey}" id="i_${rowKey}" value="I" onchange="onPresensiStatusChange('${rowKey}', 'I')">
+                    <label class="btn btn-outline-info btn-sm" for="i_${rowKey}">I</label>
+                    <input type="radio" class="btn-check" name="status_${rowKey}" id="a_${rowKey}" value="A" onchange="onPresensiStatusChange('${rowKey}', 'A')">
+                    <label class="btn btn-outline-danger btn-sm" for="a_${rowKey}">A</label>
                   </div>
                 </td>
-              </tr>
-            `).join('')}
+                <td>
+                  <input type="hidden" class="inp-nilai-harian" id="nh_${rowKey}" value="">
+                  <div class="btn-group w-100 nh-btn-group" id="nh_grp_${rowKey}" role="group">
+                    ${nilaiBtnsDef.map(n => `
+                      <button type="button" class="btn btn-outline-${n.cls.replace('outline-', '')} btn-sm px-1 fw-semibold nh-opt-btn" data-val="${n.val}" data-cls="${n.cls.replace('outline-', '')}" title="${n.title}" onclick="toggleNilaiHarianSantri('${rowKey}', '${n.val}')">${n.val}</button>
+                    `).join('')}
+                  </div>
+                  <div class="text-center text-muted small fst-italic nh-absent-msg" id="nh_abs_${rowKey}" style="display:none; font-size:0.75rem;">Tidak hadir</div>
+                </td>
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>
       </div>
@@ -5083,6 +5113,54 @@ function renderPresensiTable(kelas, santriList, container) {
   `;
   
   container.innerHTML = html;
+}
+
+function setNilaiHarianRowUI_(rowKey, val) {
+  const inp = document.getElementById('nh_' + rowKey);
+  const grp = document.getElementById('nh_grp_' + rowKey);
+  if (inp) inp.value = val || '';
+  if (!grp) return;
+  grp.querySelectorAll('.nh-opt-btn').forEach(btn => {
+    const bVal = btn.getAttribute('data-val');
+    const bCls = btn.getAttribute('data-cls');
+    const active = Boolean(val && bVal === val);
+    btn.classList.remove('btn-' + bCls, 'btn-outline-' + bCls, 'text-white');
+    if (active) {
+      btn.classList.add('btn-' + bCls);
+      if (bCls !== 'warning' && bCls !== 'info') btn.classList.add('text-white');
+    } else {
+      btn.classList.add('btn-outline-' + bCls);
+    }
+  });
+}
+
+function toggleNilaiHarianSantri(rowKey, val) {
+  const inp = document.getElementById('nh_' + rowKey);
+  const current = inp ? inp.value : '';
+  setNilaiHarianRowUI_(rowKey, current === val ? '' : val);
+}
+
+function onPresensiStatusChange(rowKey, status) {
+  const grp = document.getElementById('nh_grp_' + rowKey);
+  const absMsg = document.getElementById('nh_abs_' + rowKey);
+  const isHadir = status === 'H';
+  if (!isHadir) {
+    setNilaiHarianRowUI_(rowKey, '');
+  }
+  if (grp) grp.style.display = isHadir ? '' : 'none';
+  if (absMsg) absMsg.style.display = isHadir ? 'none' : 'block';
+}
+
+function setSemuaNilaiHarian(val) {
+  document.querySelectorAll('#ps_santriList tbody tr').forEach(row => {
+    const rowKey = row.getAttribute('data-row-key');
+    if (!rowKey) return;
+    const checked = row.querySelector('input[type="radio"]:checked');
+    const st = checked ? checked.value : 'H';
+    if (st === 'H') {
+      setNilaiHarianRowUI_(rowKey, val);
+    }
+  });
 }
 
 function simpanTA() {
@@ -5129,16 +5207,19 @@ function simpanPresensiSantri() {
     const presensiData = [];
     if (rows.length > 0) {
       rows.forEach(row => {
-        const nis = row.cells[1].textContent;
-        const nama = row.cells[2].textContent;
+        const nis = row.cells[1].textContent.trim();
+        const nama = row.cells[2].textContent.trim();
         const checked = row.querySelector('input[type="radio"]:checked');
         const status = checked ? checked.value : 'H';
+        const nhInp = row.querySelector('.inp-nilai-harian');
+        const nilaiHarian = (status === 'H' && nhInp) ? nhInp.value.trim() : '';
         presensiData.push({ 
           tanggal, 
           nis, 
           nama_santri: nama, 
           kelas, 
           status, 
+          nilai_harian: nilaiHarian,
           tahun_ajaran: ta, 
           keterangan: jurnalText, 
           input_oleh: currentUser.nama || currentUser.username 
@@ -5190,16 +5271,22 @@ function loadRekapSantri() {
           return;
         }
       
-      // Server sudah mengembalikan total H/S/I/A per santri
+      // Server sudah mengembalikan total H/S/I/A + Nilai Harian B/C/K per santri
       const grouped = {};
       data.forEach((d, idx) => {
         const key = (d.nis && d.nis !== '-') ? d.nis : (d.nama_santri + '_' + d.kelas + '_' + idx);
-        grouped[key] = { nis: d.nis || '-', nama: d.nama_santri, kelas: d.kelas, H: d.H || 0, S: d.S || 0, I: d.I || 0, A: d.A || 0 };
+        grouped[key] = {
+          nis: d.nis || '-', nama: d.nama_santri, kelas: d.kelas,
+          H: d.H || 0, S: d.S || 0, I: d.I || 0, A: d.A || 0,
+          b: d.b || 0, b_minus: d.b_minus || 0, c_plus: d.c_plus || 0,
+          c: d.c || 0, c_minus: d.c_minus || 0, k: d.k || 0,
+          total_graded: d.total_graded || 0
+        };
       });
       
       container.innerHTML = `
         <div class="table-responsive">
-          <table class="table table-bordered">
+          <table class="table table-bordered table-hover align-middle">
             <thead class="table-light">
               <tr>
                 <th>NIS</th>
@@ -5210,12 +5297,21 @@ function loadRekapSantri() {
                 <th class="text-center bg-info text-white">Izin</th>
                 <th class="text-center bg-danger text-white">Alpha</th>
                 <th class="text-center">% Kehadiran</th>
+                <th class="text-center bg-primary text-white">Nilai Harian (B/C/K)</th>
               </tr>
             </thead>
             <tbody>
               ${Object.values(grouped).map(g => {
                 const total = g.H + g.S + g.I + g.A;
                 const persen = total > 0 ? Math.round((g.H / total) * 100) : 0;
+                const bckParts = [];
+                if (g.b) bckParts.push(`<span class="badge bg-success me-1">B:${g.b}</span>`);
+                if (g.b_minus) bckParts.push(`<span class="badge bg-info text-dark me-1">B-:${g.b_minus}</span>`);
+                if (g.c_plus) bckParts.push(`<span class="badge bg-primary me-1">C+:${g.c_plus}</span>`);
+                if (g.c) bckParts.push(`<span class="badge bg-warning text-dark me-1">C:${g.c}</span>`);
+                if (g.c_minus) bckParts.push(`<span class="badge bg-secondary me-1">C-:${g.c_minus}</span>`);
+                if (g.k) bckParts.push(`<span class="badge bg-danger me-1">K:${g.k}</span>`);
+                const bckHtml = bckParts.length > 0 ? bckParts.join('') : '<span class="text-muted small">-</span>';
                 return `
                   <tr>
                     <td>${g.nis}</td>
@@ -5226,6 +5322,7 @@ function loadRekapSantri() {
                     <td class="text-center">${g.I}</td>
                     <td class="text-center">${g.A}</td>
                     <td class="text-center"><strong>${persen}%</strong></td>
+                    <td class="text-center">${bckHtml}</td>
                   </tr>
                 `;
               }).join('')}
@@ -7726,7 +7823,10 @@ function loadRaporPage() {
                   </div>
                   <small class="text-muted" id="bp_tm_hint" style="font-size: 0.75rem;">Ditentukan oleh Admin</small>
                 </div>
-                <div class="col-md-4 col-12 d-flex gap-2 ms-auto">
+                <div class="col-md-4 col-12 d-flex flex-wrap gap-2 ms-auto">
+                  <button class="btn btn-sm btn-outline-primary fw-semibold" type="button" onclick="tarikUlangBupresDariPresensi()" title="Isi otomatis nilai B/B-/C+/C/C-/K dari hasil input Nilai Keseharian di Presensi Santri">
+                    <i class="fas fa-sync-alt me-1"></i> Tarik Presensi
+                  </button>
                   <button class="btn btn-sm btn-success flex-grow-1 fw-bold shadow-sm" onclick="simpanSemuaBupres()">
                     <i class="fas fa-save me-1"></i> Simpan Semua Bupres
                   </button>
@@ -10459,6 +10559,52 @@ function onBupresFilterChange() {
   }
 }
 
+function tarikUlangBupresDariPresensi() {
+  const kelas = document.getElementById('bp_kelas') ? document.getElementById('bp_kelas').value : '';
+  const ta = document.getElementById('bp_ta') ? document.getElementById('bp_ta').value : '';
+  if (!kelas) {
+    showToast('Pilih kelas terlebih dahulu!', 'warning');
+    return;
+  }
+  showLoading('Menarik rekap Nilai Keseharian dari Presensi...');
+  google.script.run
+    .withSuccessHandler(function(rekapList) {
+      hideLoading();
+      const mapByNis = {};
+      (rekapList || []).forEach(r => {
+        if (r.nis && r.nis !== '-') mapByNis[String(r.nis).trim()] = r;
+      });
+      let updated = 0;
+      document.querySelectorAll('#bp_table tbody tr[data-nis]').forEach(row => {
+        const nis = row.getAttribute('data-nis');
+        const r = mapByNis[nis];
+        if (!r || !r.total_graded) return;
+        const setVal = (cls, val) => {
+          const inp = row.querySelector('.' + cls);
+          if (inp) inp.value = Number(val) || 0;
+        };
+        setVal('bp-b', r.b);
+        setVal('bp-b-minus', r.b_minus);
+        setVal('bp-c-plus', r.c_plus);
+        setVal('bp-c', r.c);
+        setVal('bp-c-minus', r.c_minus);
+        setVal('bp-k', r.k);
+        if (typeof hitungBupresSantri === 'function') hitungBupresSantri(nis);
+        updated++;
+      });
+      if (updated > 0) {
+        showToast(`Berhasil menarik Nilai Harian dari Presensi untuk ${updated} santri! Klik "Simpan Semua Bupres" bila ingin menyimpannya permanen.`, 'success');
+      } else {
+        showToast('Belum ada nilai keseharian (B/C/K) yang diinput di Presensi untuk kelas & TA ini.', 'info');
+      }
+    })
+    .withFailureHandler(function(err) {
+      hideLoading();
+      showToast('Gagal menarik dari Presensi: ' + (err.message || err), 'error');
+    })
+    .getRekapPresensiSantriKelas(kelas, ta);
+}
+
 function loadBupresForInput() {
   const kelas = document.getElementById('bp_kelas') ? document.getElementById('bp_kelas').value : '';
   const ta = document.getElementById('bp_ta') ? document.getElementById('bp_ta').value : '';
@@ -10557,10 +10703,14 @@ function renderBupresTable(allSantri, savedBupresList, kelas, ta) {
     return nameA.localeCompare(nameB);
   });
 
-  // Map data tersimpan: key = nis
+  // Map data tersimpan & data auto dari Presensi Harian: key = nis
   const savedMap = {};
+  window._bupresAutoPresensiMap = {};
   (savedBupresList || []).forEach(b => {
-    if (b.nis) savedMap[String(b.nis).trim()] = b;
+    const key = String(b.nis || '').trim();
+    if (!key) return;
+    savedMap[key] = b;
+    if (b.auto_bupres) window._bupresAutoPresensiMap[key] = b.auto_bupres;
   });
 
   currentBupresData = filteredSantri;
@@ -10713,7 +10863,12 @@ function renderBupresTable(allSantri, savedBupresList, kelas, ta) {
         <td class="text-center font-monospace small align-middle">${nis}</td>
         <td class="align-middle">
           <div class="d-flex align-items-center justify-content-between gap-1">
-            <div class="fw-bold text-dark">${nama}</div>
+            <div>
+              <div class="fw-bold text-dark">${nama}</div>
+              ${saved.sumber === 'PRESENSI'
+                ? '<span class="badge bg-info-subtle text-info border border-info-subtle" style="font-size:0.64rem;"><i class="fas fa-magic me-1"></i>Auto Presensi</span>'
+                : (saved.sumber === 'MANUAL' ? '<span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.64rem;">Tersimpan</span>' : '')}
+            </div>
             <span class="badge bg-primary bp-row-active-indicator" id="bp_ind_${nis}" style="display:none; font-size:0.68rem;">
               <i class="fas fa-keyboard me-1"></i>Aktif
             </span>
