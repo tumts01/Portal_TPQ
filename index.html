@@ -5061,8 +5061,7 @@ function renderPresensiTable(kelas, santriList, container) {
               <th width="45" class="text-center">No</th>
               <th width="95">NIS</th>
               <th>Nama Santri</th>
-              <th width="175" class="text-center">Status Kehadiran</th>
-              <th width="255" class="text-center">Nilai Keseharian (B/C/K)</th>
+              <th width="250" class="text-center">Status Kehadiran &amp; Nilai Harian</th>
             </tr>
           </thead>
           <tbody>
@@ -5075,25 +5074,23 @@ function renderPresensiTable(kelas, santriList, container) {
                 <td class="small font-monospace">${nisVal || '-'}</td>
                 <td class="fw-semibold">${s.Nama_Santri}</td>
                 <td>
-                  <div class="btn-group w-100" role="group">
+                  <div class="btn-group w-100 mb-1" role="group">
                     <input type="radio" class="btn-check" name="status_${rowKey}" id="h_${rowKey}" value="H" checked onchange="onPresensiStatusChange('${rowKey}', 'H')">
-                    <label class="btn btn-outline-success btn-sm" for="h_${rowKey}">H</label>
+                    <label class="btn btn-outline-success btn-sm fw-semibold" for="h_${rowKey}">H</label>
                     <input type="radio" class="btn-check" name="status_${rowKey}" id="s_${rowKey}" value="S" onchange="onPresensiStatusChange('${rowKey}', 'S')">
-                    <label class="btn btn-outline-warning btn-sm" for="s_${rowKey}">S</label>
+                    <label class="btn btn-outline-warning btn-sm fw-semibold" for="s_${rowKey}">S</label>
                     <input type="radio" class="btn-check" name="status_${rowKey}" id="i_${rowKey}" value="I" onchange="onPresensiStatusChange('${rowKey}', 'I')">
-                    <label class="btn btn-outline-info btn-sm" for="i_${rowKey}">I</label>
+                    <label class="btn btn-outline-info btn-sm fw-semibold" for="i_${rowKey}">I</label>
                     <input type="radio" class="btn-check" name="status_${rowKey}" id="a_${rowKey}" value="A" onchange="onPresensiStatusChange('${rowKey}', 'A')">
-                    <label class="btn btn-outline-danger btn-sm" for="a_${rowKey}">A</label>
+                    <label class="btn btn-outline-danger btn-sm fw-semibold" for="a_${rowKey}">A</label>
                   </div>
-                </td>
-                <td>
                   <input type="hidden" class="inp-nilai-harian" id="nh_${rowKey}" value="">
                   <div class="btn-group w-100 nh-btn-group" id="nh_grp_${rowKey}" role="group">
                     ${nilaiBtnsDef.map(n => `
-                      <button type="button" class="btn btn-outline-${n.cls.replace('outline-', '')} btn-sm px-1 fw-semibold nh-opt-btn" data-val="${n.val}" data-cls="${n.cls.replace('outline-', '')}" title="${n.title}" onclick="toggleNilaiHarianSantri('${rowKey}', '${n.val}')">${n.val}</button>
+                      <button type="button" class="btn btn-outline-${n.cls.replace('outline-', '')} btn-sm py-0 px-1 fw-semibold nh-opt-btn" style="font-size:0.75rem;" data-val="${n.val}" data-cls="${n.cls.replace('outline-', '')}" title="${n.title}" onclick="toggleNilaiHarianSantri('${rowKey}', '${n.val}')">${n.val}</button>
                     `).join('')}
                   </div>
-                  <div class="text-center text-muted small fst-italic nh-absent-msg" id="nh_abs_${rowKey}" style="display:none; font-size:0.75rem;">Tidak hadir</div>
+                  <div class="text-center text-muted small fst-italic nh-absent-msg" id="nh_abs_${rowKey}" style="display:none; font-size:0.72rem;">Tidak hadir</div>
                 </td>
               </tr>`;
             }).join('')}
