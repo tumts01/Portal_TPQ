@@ -5215,9 +5215,18 @@ function loadGuruPage() {
   
   contentArea.innerHTML = `
     <div class="content-card">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5>Data Induk Guru</h5>
-        <div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h5 class="mb-0">Data Induk Guru</h5>
+          <span class="badge bg-success-subtle text-success border border-success" id="guruStatAktif">Aktif: 0</span>
+          <span class="badge bg-secondary-subtle text-secondary border border-secondary" id="guruStatNonaktif">Nonaktif: 0</span>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <select class="form-select form-select-sm" id="guruStatusFilter" style="width:auto;" onchange="renderGuruTable_()">
+            <option value="semua">Semua Status</option>
+            <option value="aktif">Aktif Saja</option>
+            <option value="nonaktif">Nonaktif Saja</option>
+          </select>
           <button class="btn btn-success btn-sm" onclick="exportGuruExcel()">
             <i class="fas fa-file-excel"></i> Export Excel
           </button>
@@ -5280,6 +5289,13 @@ function loadGuruPage() {
                   <label class="form-label">No WA</label>
                   <input type="text" class="form-control" id="g_wa">
                 </div>
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Status Guru</label>
+                  <select class="form-select" id="g_status">
+                    <option value="aktif">Aktif (Dapat Login)</option>
+                    <option value="nonaktif">Nonaktif (Tidak Dapat Login)</option>
+                  </select>
+                </div>
                 <div class="col-12 mb-3">
                   <label class="form-label">Alamat Lengkap</label>
                   <textarea class="form-control" id="g_alamat" rows="2"></textarea>
@@ -5340,6 +5356,14 @@ function formatWaGuruCell_(no) {
   return `<a href="https://wa.me/${waNum}" target="_blank" class="text-success text-decoration-none text-nowrap"><i class="fab fa-whatsapp"></i> ${disp}</a>`;
 }
 
+function escapeGuruHtml_(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function loadGuruData() {
   google.script.run
     .withSuccessHandler(function(res) {
@@ -5350,40 +5374,7 @@ function loadGuruData() {
       const taBadge = document.getElementById('guruTaAktifBadge');
       if (taBadge) taBadge.textContent = _guruTaAktif ? 'TA ' + _guruTaAktif : '';
 
-      const tbody = document.getElementById('guruTableBody');
-      const isReadonly = currentUser.role === 'ustadz';
-
-      if (guruList.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-3">Belum ada data guru</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = guruList.map(g => {
-        const kelasArr = Array.isArray(g.Kelas_Diampu_Aktif) ? g.Kelas_Diampu_Aktif : [];
-        const kelasBadges = kelasArr.length > 0
-          ? kelasArr.map(k => `<span class="badge bg-info text-dark me-1 mb-1">${k}</span>`).join('')
-          : '<span class="text-muted small">-</span>';
-
-        return `
-        <tr>
-          <td><small>${g.ID_Guru}</small></td>
-          <td><strong>${g.Nama}</strong></td>
-          <td><span class="badge bg-${g.Jenis_Kelamin === 'L' ? 'primary' : 'danger'}">${g.Jenis_Kelamin}</span></td>
-          <td>${g.Pendidikan_Terakhir || '-'}</td>
-          <td><small>${g.Sekolah_Universitas || '-'}</small></td>
-          <td>${kelasBadges}</td>
-          <td><span class="badge bg-${(g.Status || 'aktif').toLowerCase() === 'aktif' ? 'success' : 'secondary'}">${g.Status || 'aktif'}</span></td>
-          <td><small>${g.Alamat_Lengkap || '-'}</small></td>
-          <td>${formatWaGuruCell_(g.No_WA)}</td>
-          <td class="text-nowrap">
-            ${!isReadonly ? `
-            <button class="btn btn-sm btn-warning me-1" onclick="editGuru('${g.ID_Guru}')" title="Edit"><i class="fas fa-edit"></i></button>
-            <button class="btn btn-sm btn-danger" onclick="deleteGuru('${g.ID_Guru}')" title="Hapus"><i class="fas fa-trash"></i></button>
-            ` : '<span class="badge bg-secondary">Readonly</span>'}
-          </td>
-        </tr>
-        `;
-      }).join('');
+      renderGuruTable_();
     })
     .withFailureHandler(function(e) {
       showToast('Gagal memuat data guru: ' + e.message, 'error');
@@ -5391,11 +5382,120 @@ function loadGuruData() {
     .getGuruKelasAktifData();
 }
 
+function renderGuruTable_() {
+  const tbody = document.getElementById('guruTableBody');
+  if (!tbody) return;
+  const isReadonly = currentUser.role === 'ustadz';
+  const filterVal = (document.getElementById('guruStatusFilter') && document.getElementById('guruStatusFilter').value) || 'semua';
+
+  const aktifCount = _guruCache.filter(g => (String(g.Status || 'aktif').trim().toLowerCase() === 'aktif')).length;
+  const nonaktifCount = _guruCache.length - aktifCount;
+  const statA = document.getElementById('guruStatAktif');
+  const statN = document.getElementById('guruStatNonaktif');
+  if (statA) statA.textContent = 'Aktif: ' + aktifCount;
+  if (statN) statN.textContent = 'Nonaktif: ' + nonaktifCount;
+
+  const list = _guruCache
+    .filter(g => {
+      const st = String(g.Status || 'aktif').trim().toLowerCase();
+      const isAktif = st === 'aktif';
+      if (filterVal === 'aktif') return isAktif;
+      if (filterVal === 'nonaktif') return !isAktif;
+      return true;
+    })
+    .sort((a, b) => {
+      const aAktif = String(a.Status || 'aktif').trim().toLowerCase() === 'aktif' ? 0 : 1;
+      const bAktif = String(b.Status || 'aktif').trim().toLowerCase() === 'aktif' ? 0 : 1;
+      if (aAktif !== bAktif) return aAktif - bAktif;
+      return String(a.Nama || '').localeCompare(String(b.Nama || ''));
+    });
+
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" class="text-center py-3 text-muted">Tidak ada data guru untuk filter ini.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(g => {
+    const stRaw = String(g.Status || 'aktif').trim().toLowerCase();
+    const isAktif = stRaw === 'aktif';
+    const kelasArr = Array.isArray(g.Kelas_Diampu_Aktif) ? g.Kelas_Diampu_Aktif : [];
+    const kelasBadges = kelasArr.length > 0
+      ? kelasArr.map(k => `<span class="badge bg-info text-dark me-1 mb-1">${escapeGuruHtml_(k)}</span>`).join('')
+      : '<span class="text-muted small">-</span>';
+    const encId = encodeURIComponent(g.ID_Guru || '');
+    const encNama = encodeURIComponent(g.Nama || '');
+
+    const toggleBtn = isAktif
+      ? `<button class="btn btn-sm btn-outline-danger me-1" onclick="confirmToggleGuruStatus('${encId}', '${encNama}', 'nonaktif')" title="Nonaktifkan Guru (Blokir Login)"><i class="fas fa-user-slash"></i></button>`
+      : `<button class="btn btn-sm btn-success me-1" onclick="confirmToggleGuruStatus('${encId}', '${encNama}', 'aktif')" title="Aktifkan Kembali Guru"><i class="fas fa-user-check"></i></button>`;
+
+    return `
+    <tr class="${isAktif ? '' : 'table-secondary text-muted'}">
+      <td><small>${escapeGuruHtml_(g.ID_Guru)}</small></td>
+      <td><strong>${escapeGuruHtml_(g.Nama)}</strong></td>
+      <td><span class="badge bg-${g.Jenis_Kelamin === 'L' ? 'primary' : 'danger'}">${escapeGuruHtml_(g.Jenis_Kelamin)}</span></td>
+      <td>${escapeGuruHtml_(g.Pendidikan_Terakhir || '-')}</td>
+      <td><small>${escapeGuruHtml_(g.Sekolah_Universitas || '-')}</small></td>
+      <td>${kelasBadges}</td>
+      <td><span class="badge bg-${isAktif ? 'success' : 'secondary'}">${isAktif ? 'Aktif' : 'Nonaktif'}</span></td>
+      <td><small>${escapeGuruHtml_(g.Alamat_Lengkap || '-')}</small></td>
+      <td>${formatWaGuruCell_(g.No_WA)}</td>
+      <td class="text-nowrap">
+        ${!isReadonly ? `
+        ${toggleBtn}
+        <button class="btn btn-sm btn-warning me-1" onclick="editGuru('${encId}')" title="Edit"><i class="fas fa-edit"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteGuru('${encId}')" title="Hapus"><i class="fas fa-trash"></i></button>
+        ` : '<span class="badge bg-secondary">Readonly</span>'}
+      </td>
+    </tr>
+    `;
+  }).join('');
+}
+
+function confirmToggleGuruStatus(encodedId, encodedNama, targetStatus) {
+  const idGuru = decodeURIComponent(encodedId);
+  const namaGuru = decodeURIComponent(encodedNama);
+  const isNonaktif = targetStatus === 'nonaktif';
+
+  Swal.fire({
+    icon: isNonaktif ? 'warning' : 'question',
+    title: isNonaktif ? 'Nonaktifkan Guru?' : 'Aktifkan Kembali Guru?',
+    html: isNonaktif
+      ? `Status <strong>${escapeGuruHtml_(namaGuru)}</strong> akan diubah menjadi <b>Nonaktif</b>.<br><small class="text-muted">Guru yang nonaktif otomatis tidak dapat login ke aplikasi TPQ.</small>`
+      : `Status <strong>${escapeGuruHtml_(namaGuru)}</strong> akan diaktifkan kembali sehingga dapat login ke aplikasi TPQ.`,
+    showCancelButton: true,
+    confirmButtonColor: isNonaktif ? '#dc3545' : '#198754',
+    cancelButtonColor: '#6c757d',
+    confirmButtonText: isNonaktif ? '<i class="fas fa-user-slash me-1"></i> Ya, Nonaktifkan' : '<i class="fas fa-user-check me-1"></i> Ya, Aktifkan',
+    cancelButtonText: 'Batal'
+  }).then(function(r) {
+    if (!r.isConfirmed) return;
+    showLoading(isNonaktif ? 'Menonaktifkan guru...' : 'Mengaktifkan guru...');
+    google.script.run
+      .withSuccessHandler(function(res) {
+        hideLoading();
+        if (res && res.success) {
+          showToast(res.message || 'Status guru berhasil diperbarui.', 'success');
+          loadGuruData();
+        } else {
+          showToast((res && res.message) || 'Gagal mengubah status guru.', 'error');
+        }
+      })
+      .withFailureHandler(function(e) {
+        hideLoading();
+        showToast('Error: ' + (e.message || e), 'error');
+      })
+      .toggleGuruStatus(idGuru, targetStatus);
+  });
+}
+
 function showGuruForm() {
   document.getElementById('guruForm').style.display = 'block';
   document.getElementById('formGuruTitle').textContent = 'Tambah Guru Baru';
   document.getElementById('formGuru').reset();
   document.getElementById('id_guru').value = '';
+  const stEl = document.getElementById('g_status');
+  if (stEl) stEl.value = 'aktif';
 }
 
 function hideGuruForm() {
@@ -5416,6 +5516,7 @@ function saveGuruData() {
     tahun_mulai_mengajar: document.getElementById('g_mulai').value,
     alamat_lengkap: document.getElementById('g_alamat').value,
     no_wa: document.getElementById('g_wa').value,
+    status: (document.getElementById('g_status') && document.getElementById('g_status').value) || 'aktif',
   };
   
   showLoading('Menyimpan data guru...');
@@ -5437,7 +5538,8 @@ function saveGuruData() {
     .saveGuru(data);
 }
 
-function editGuru(id) {
+function editGuru(encodedId) {
+  const id = decodeURIComponent(encodedId);
   // Use cached data
   const guru = _guruCache.find(g => g.ID_Guru === id);
   if (guru) {
@@ -5455,10 +5557,13 @@ function editGuru(id) {
     document.getElementById('g_mulai').value = guru.Tahun_Mulai_Mengajar || '';
     document.getElementById('g_alamat').value = guru.Alamat_Lengkap || '';
     document.getElementById('g_wa').value = guru.No_WA || '';
+    const stEl = document.getElementById('g_status');
+    if (stEl) stEl.value = String(guru.Status || 'aktif').trim().toLowerCase() === 'aktif' ? 'aktif' : 'nonaktif';
   }
 }
 
-function deleteGuru(id) {
+function deleteGuru(encodedId) {
+  const id = decodeURIComponent(encodedId);
   if (confirm('Yakin ingin menghapus data guru ini? Tindakan ini tidak dapat dibatalkan.')) {
     showLoading('Menghapus data guru...');
     google.script.run
