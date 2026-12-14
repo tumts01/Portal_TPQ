@@ -3625,13 +3625,15 @@ function renderPendaftaranRows(data, startIndex) {
     }
     if (!ortuHtml) ortuHtml = '<span class="text-muted small">-</span>';
 
-    // Aksi Buttons
+    // Aksi Buttons (aman untuk nama yang mengandung tanda petik tunggal/ganda seperti Musyaffa')
+    const nisArg = encodeURIComponent(String(s.NIS || '')).replace(/'/g, '%27');
+    const namaArg = encodeURIComponent(String(nama || '')).replace(/'/g, '%27');
     const btnVerif = isMendaftar
-      ? `<button class="btn btn-sm btn-success text-white me-1 shadow-sm" onclick="bukaModalVerifikasi(${q}${s.NIS || ''}${q}, ${q}${nama}${q})" title="Verifikasi & Terima Santri"><i class="fas fa-check-circle me-1"></i>Terima</button>`
-      : `<button class="btn btn-sm btn-outline-primary me-1" onclick="bukaModalVerifikasi(${q}${s.NIS || ''}${q}, ${q}${nama}${q})" title="Ubah NIS / Kelas"><i class="fas fa-edit me-1"></i>Edit</button>`;
+      ? `<button class="btn btn-sm btn-success text-white me-1 shadow-sm" onclick="bukaModalVerifikasi(decodeURIComponent('${nisArg}'), decodeURIComponent('${namaArg}'))" title="Verifikasi & Terima Santri"><i class="fas fa-check-circle me-1"></i>Terima</button>`
+      : `<button class="btn btn-sm btn-outline-primary me-1" onclick="bukaModalVerifikasi(decodeURIComponent('${nisArg}'), decodeURIComponent('${namaArg}'))" title="Ubah NIS / Kelas"><i class="fas fa-edit me-1"></i>Edit</button>`;
 
-    const btnDetail = `<button class="btn btn-sm btn-info text-white me-1" onclick="showSantriDetail(${q}${s.NIS}${q})" title="Lihat Biodata Lengkap"><i class="fas fa-eye"></i></button>`;
-    const btnHapus = `<button class="btn btn-sm btn-outline-danger" onclick="hapusPendaftar(${q}${s.NIS}${q}, ${q}${nama}${q})" title="Hapus"><i class="fas fa-trash"></i></button>`;
+    const btnDetail = `<button class="btn btn-sm btn-info text-white me-1" onclick="showSantriDetail(decodeURIComponent('${nisArg}'))" title="Lihat Biodata Lengkap"><i class="fas fa-eye"></i></button>`;
+    const btnHapus = `<button class="btn btn-sm btn-outline-danger" onclick="hapusPendaftar(decodeURIComponent('${nisArg}'), decodeURIComponent('${namaArg}'))" title="Hapus"><i class="fas fa-trash"></i></button>`;
 
     html += `
       <tr>
