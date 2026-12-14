@@ -495,20 +495,100 @@
     <div class="login-box">
       <img src="https://i.ibb.co.com/5hcK4HTq/Logo-TPQ-Bilqolam-Al-Mabrur-versi-enteng-e-2.png" alt="Logo" class="logo-login">
       <h3 class="text-center mb-4">TPQ Al Mabrur Singosari</h3>
+      <!-- Step 1: Username / NIS / WA -->
       <form id="loginForm">
         <div class="mb-3">
           <label class="form-label fw-semibold">Username / NIS / No. WhatsApp</label>
           <div class="input-group">
             <span class="input-group-text bg-light"><i class="fas fa-user-circle"></i></span>
-            <input type="text" class="form-control" id="username" required placeholder="NIS, No. WA, atau Username">
+            <input type="text" class="form-control" id="username" required placeholder="NIS, No. WA, atau Username" autocomplete="username">
           </div>
-          <small class="text-muted d-block mt-1" style="font-size: 0.74rem;">Wali Santri dapat login langsung menggunakan NIS atau No. WA terdaftar.</small>
+          <small class="text-muted d-block mt-1" style="font-size: 0.74rem;">Wali Santri login langsung pakai NIS/No. WA. Ustadz &amp; Admin menggunakan PIN 6 digit.</small>
         </div>
         <button type="submit" class="btn btn-primary w-100">
-          <i class="fas fa-sign-in-alt"></i> Login
+          <i class="fas fa-sign-in-alt"></i> Lanjutkan
         </button>
       </form>
-      <div id="loginError" class="alert alert-danger mt-3" style="display:none;"></div>
+
+      <!-- Step 2A: Masukkan PIN 6 Digit (Staf yang sudah punya PIN) -->
+      <form id="loginPinForm" style="display:none;">
+        <div class="p-3 bg-light rounded-3 border mb-3 d-flex align-items-center justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2 overflow-hidden">
+            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+              <i class="fas fa-user-shield"></i>
+            </div>
+            <div class="overflow-hidden">
+              <div class="fw-bold text-dark text-truncate" id="pinUserNama" style="font-size: 0.92rem;">-</div>
+              <span class="badge bg-info text-dark" id="pinUserRole" style="font-size: 0.7rem;">-</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" onclick="resetLoginFlow()">
+            <i class="fas fa-arrow-left me-1"></i> Ganti
+          </button>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold"><i class="fas fa-lock text-primary me-1"></i> Masukkan PIN 6 Digit</label>
+          <div class="input-group">
+            <input type="password" class="form-control text-center fw-bold" id="loginPinInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="current-password" placeholder="••••••" required style="letter-spacing: 0.45em; font-size: 1.25rem;">
+            <button type="button" class="btn btn-outline-secondary" onclick="togglePinVisibility('loginPinInput', this)" title="Lihat / Sembunyikan PIN">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+          <small class="text-muted d-block mt-1" style="font-size: 0.73rem;">Lupa PIN? Hubungi Super Admin TPQ untuk reset PIN akun Anda.</small>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-semibold">
+          <i class="fas fa-sign-in-alt me-1"></i> Masuk Aplikasi
+        </button>
+      </form>
+
+      <!-- Step 2B: Buat PIN 6 Digit Pertama Kali (Staf belum punya PIN) -->
+      <form id="createPinForm" style="display:none;">
+        <div class="p-3 bg-light rounded-3 border mb-3 d-flex align-items-center justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2 overflow-hidden">
+            <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+              <i class="fas fa-key"></i>
+            </div>
+            <div class="overflow-hidden">
+              <div class="fw-bold text-dark text-truncate" id="createPinUserNama" style="font-size: 0.92rem;">-</div>
+              <span class="badge bg-info text-dark" id="createPinUserRole" style="font-size: 0.7rem;">-</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" onclick="resetLoginFlow()">
+            <i class="fas fa-arrow-left me-1"></i> Ganti
+          </button>
+        </div>
+
+        <div class="alert alert-info py-2 px-3 small mb-3">
+          <i class="fas fa-shield-alt me-1"></i> Akun Anda belum memiliki PIN. Buat <strong>PIN 6 digit angka</strong> untuk keamanan akun sebelum masuk.
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label fw-semibold small mb-1">Buat PIN Baru (6 Digit Angka)</label>
+          <div class="input-group">
+            <input type="password" class="form-control text-center fw-bold" id="createPinInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password" placeholder="••••••" required style="letter-spacing: 0.45em; font-size: 1.15rem;">
+            <button type="button" class="btn btn-outline-secondary" onclick="togglePinVisibility('createPinInput', this)" title="Lihat / Sembunyikan PIN">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small mb-1">Ulangi PIN Baru</label>
+          <div class="input-group">
+            <input type="password" class="form-control text-center fw-bold" id="createPinConfirm" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password" placeholder="••••••" required style="letter-spacing: 0.45em; font-size: 1.15rem;">
+            <button type="button" class="btn btn-outline-secondary" onclick="togglePinVisibility('createPinConfirm', this)" title="Lihat / Sembunyikan PIN">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+          <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Hindari kombinasi mudah ditebak seperti 123456 atau 000000.</small>
+        </div>
+        <button type="submit" class="btn btn-success w-100 fw-semibold">
+          <i class="fas fa-check-circle me-1"></i> Simpan PIN &amp; Masuk
+        </button>
+      </form>
+
+      <div id="loginError" class="alert alert-danger mt-3 small py-2" style="display:none;"></div>
+      <div id="loginInfo" class="alert alert-info mt-3 small py-2" style="display:none;"></div>
 
       <div class="mt-4 pt-3 border-top text-center">
         <p class="text-muted small mb-2"><i class="fas fa-user-graduate text-success me-1"></i> Calon santri baru belum terdaftar?</p>
@@ -664,6 +744,12 @@
         <button class="btn btn-light btn-sm w-100 fw-bold text-success mb-2 shadow-sm" id="sidebarInstallBtn" style="display: none;" onclick="triggerPwaInstall()">
           <i class="fas fa-download me-1"></i> Install Aplikasi
         </button>
+        <button class="btn btn-outline-warning btn-sm w-100 mb-2" id="sidebarManagePinBtn" style="display: none;" onclick="openManageStaffPinModal()">
+          <i class="fas fa-user-shield me-1"></i> Kelola PIN Staf
+        </button>
+        <button class="btn btn-outline-light btn-sm w-100 mb-2" id="sidebarChangePinBtn" style="display: none;" onclick="openChangePinModal()">
+          <i class="fas fa-key me-1"></i> Ganti PIN
+        </button>
         <button class="btn btn-outline-light w-100" onclick="logout()">
           <i class="fas fa-sign-out-alt"></i> Logout
         </button>
@@ -775,21 +861,172 @@
       ],
     };
     
+    // Helper: cek apakah role termasuk staf wajib PIN
+    function isStaffRoleClient_(role) {
+      const r = String(role || '').toLowerCase().trim();
+      return !!r && r !== 'wali_santri' && r !== 'santri';
+    }
+
+    // State login 2 langkah
+    let pendingLoginIdentifier = '';
+
+    function sanitizePinInputEl_(el) {
+      if (!el) return;
+      el.addEventListener('input', function() {
+        this.value = this.value.replace(/\D/g, '').slice(0, 6);
+        hideLoginMessages();
+      });
+    }
+
+    function togglePinVisibility(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const isHidden = inp.type === 'password';
+      inp.type = isHidden ? 'text' : 'password';
+      if (btn) {
+        const icon = btn.querySelector('i');
+        if (icon) {
+          icon.className = isHidden ? 'fas fa-eye-slash' : 'fas fa-eye';
+        }
+      }
+    }
+
+    function showLoginError(msg) {
+      const errEl = document.getElementById('loginError');
+      const infoEl = document.getElementById('loginInfo');
+      if (infoEl) infoEl.style.display = 'none';
+      if (errEl) {
+        errEl.textContent = msg || 'Terjadi kesalahan saat login.';
+        errEl.style.display = 'block';
+      }
+    }
+
+    function showLoginInfo(msg) {
+      const errEl = document.getElementById('loginError');
+      const infoEl = document.getElementById('loginInfo');
+      if (errEl) errEl.style.display = 'none';
+      if (infoEl) {
+        infoEl.textContent = msg || '';
+        infoEl.style.display = msg ? 'block' : 'none';
+      }
+    }
+
+    function hideLoginMessages() {
+      const errEl = document.getElementById('loginError');
+      const infoEl = document.getElementById('loginInfo');
+      if (errEl) errEl.style.display = 'none';
+      if (infoEl) infoEl.style.display = 'none';
+    }
+
+    function resetLoginFlow(keepInfoMsg) {
+      pendingLoginIdentifier = '';
+      const f1 = document.getElementById('loginForm');
+      const f2 = document.getElementById('loginPinForm');
+      const f3 = document.getElementById('createPinForm');
+      if (f1) f1.style.display = 'block';
+      if (f2) { f2.style.display = 'none'; f2.reset(); }
+      if (f3) { f3.style.display = 'none'; f3.reset(); }
+      ['loginPinInput', 'createPinInput', 'createPinConfirm'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.type = 'password';
+      });
+      if (!keepInfoMsg) hideLoginMessages();
+      const usr = document.getElementById('username');
+      if (usr) usr.focus();
+    }
+
+    function forceReloginWithNotice_(reason) {
+      localStorage.removeItem('currentUser');
+      localStorage.removeItem('activePage');
+      localStorage.removeItem('activeRaporTab');
+      currentUser = null;
+      document.getElementById('mainApp').style.display = 'none';
+      document.getElementById('loginPage').style.display = 'flex';
+      resetLoginFlow(true);
+      showLoginInfo(reason || 'Silakan login kembali dengan PIN 6 digit Anda.');
+    }
+
     // Initialize
     document.addEventListener('DOMContentLoaded', function() {
+      // Sanitasi input PIN hanya angka 6 digit
+      ['loginPinInput', 'createPinInput', 'createPinConfirm', 'chgPinOld', 'chgPinNew', 'chgPinConfirm'].forEach(function(id) {
+        sanitizePinInputEl_(document.getElementById(id));
+      });
+      const usernameInp = document.getElementById('username');
+      if (usernameInp) {
+        usernameInp.addEventListener('input', hideLoginMessages);
+      }
+
       // Check if already logged in
-      const savedUser = localStorage.getItem('currentUser');
-      if (savedUser) {
-        currentUser = JSON.parse(savedUser);
-        showMainApp();
+      const savedUserRaw = localStorage.getItem('currentUser');
+      if (savedUserRaw) {
+        try {
+          const parsedUser = JSON.parse(savedUserRaw);
+          if (parsedUser && isStaffRoleClient_(parsedUser.role)) {
+            if (!parsedUser.pinVerified || !parsedUser.pinStamp) {
+              // Sesi lama sebelum fitur PIN -> wajib login ulang dengan PIN
+              forceReloginWithNotice_('Keamanan PIN 6 digit telah diaktifkan untuk akun Ustadz & Admin. Silakan login kembali.');
+            } else {
+              currentUser = parsedUser;
+              showMainApp();
+              // Verifikasi sesi PIN di background (jika PIN direset admin / diubah di perangkat lain)
+              google.script.run
+                .withSuccessHandler(function(ver) {
+                  if (ver && ver.valid === false) {
+                    forceReloginWithNotice_(ver.reason || 'Sesi PIN Anda tidak lagi valid. Silakan login kembali.');
+                    Swal.fire({
+                      icon: 'warning',
+                      title: 'Sesi Berakhir',
+                      text: ver.reason || 'PIN Anda telah direset atau diubah. Silakan login kembali.',
+                      confirmButtonText: 'OK'
+                    });
+                  }
+                })
+                .withFailureHandler(function() {})
+                .verifyStaffSession(currentUser.id, currentUser.pinStamp);
+            }
+          } else if (parsedUser) {
+            currentUser = parsedUser;
+            showMainApp();
+          }
+        } catch (e) {
+          localStorage.removeItem('currentUser');
+        }
       }
       
-      // Login form submit
+      // Login form submit (Step 1: Username / NIS / WA)
       const loginFrm = document.getElementById('loginForm');
       if (loginFrm) {
         loginFrm.addEventListener('submit', function(e) {
           e.preventDefault();
           doLogin();
+        });
+      }
+
+      // Step 2A: Submit PIN
+      const pinFrm = document.getElementById('loginPinForm');
+      if (pinFrm) {
+        pinFrm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          doLoginWithPin();
+        });
+      }
+
+      // Step 2B: Create initial PIN
+      const createPinFrm = document.getElementById('createPinForm');
+      if (createPinFrm) {
+        createPinFrm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          doSetupInitialPin();
+        });
+      }
+
+      // Form Ganti PIN
+      const chgPinFrm = document.getElementById('formChangePin');
+      if (chgPinFrm) {
+        chgPinFrm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          submitChangePin();
         });
       }
 
@@ -896,30 +1133,123 @@
         .daftarSantriBaru(payload);
     }
     
-    // Login
+    // Login Step 1: Cek Username / NIS / No. WA
     function doLogin() {
-      const username = document.getElementById('username').value;
-      
-      showLoading();
-      
+      const username = String(document.getElementById('username').value || '').trim();
+      if (!username) {
+        showLoginError('Username, NIS, atau Nomor WhatsApp wajib diisi.');
+        return;
+      }
+
+      hideLoginMessages();
+      showLoading('Memeriksa akun...');
+
       google.script.run
         .withSuccessHandler(function(result) {
           hideLoading();
-          
-          if (result.success) {
+
+          if (result && result.success) {
             currentUser = result.user;
             localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            resetLoginFlow();
             showMainApp();
+          } else if (result && result.requirePin) {
+            pendingLoginIdentifier = username;
+            document.getElementById('pinUserNama').textContent = (result.userPreview && result.userPreview.nama) || username;
+            document.getElementById('pinUserRole').textContent = String((result.userPreview && result.userPreview.role) || 'STAF').toUpperCase();
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('createPinForm').style.display = 'none';
+            document.getElementById('loginPinForm').style.display = 'block';
+            const pinEl = document.getElementById('loginPinInput');
+            if (pinEl) { pinEl.value = ''; pinEl.focus(); }
+          } else if (result && result.requireCreatePin) {
+            pendingLoginIdentifier = username;
+            document.getElementById('createPinUserNama').textContent = (result.userPreview && result.userPreview.nama) || username;
+            document.getElementById('createPinUserRole').textContent = String((result.userPreview && result.userPreview.role) || 'STAF').toUpperCase();
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('loginPinForm').style.display = 'none';
+            document.getElementById('createPinForm').style.display = 'block';
+            const c1 = document.getElementById('createPinInput');
+            const c2 = document.getElementById('createPinConfirm');
+            if (c1) { c1.value = ''; c1.focus(); }
+            if (c2) c2.value = '';
           } else {
-            document.getElementById('loginError').style.display = 'block';
-            document.getElementById('loginError').textContent = result.message;
+            showLoginError((result && result.message) || 'Login gagal.');
           }
         })
         .withFailureHandler(function(error) {
           hideLoading();
-          alert('Error: ' + error.message);
+          showLoginError('Terjadi kesalahan koneksi: ' + (error.message || error));
         })
         .login(username);
+    }
+
+    // Login Step 2A: Verifikasi PIN 6 Digit
+    function doLoginWithPin() {
+      const pin = String(document.getElementById('loginPinInput').value || '').trim();
+      if (!/^\d{6}$/.test(pin)) {
+        showLoginError('PIN harus terdiri dari 6 digit angka.');
+        return;
+      }
+
+      hideLoginMessages();
+      showLoading('Memverifikasi PIN...');
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          hideLoading();
+          if (result && result.success) {
+            currentUser = result.user;
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            resetLoginFlow();
+            showMainApp();
+          } else {
+            showLoginError((result && result.message) || 'PIN salah.');
+            const pinEl = document.getElementById('loginPinInput');
+            if (pinEl) { pinEl.value = ''; pinEl.focus(); }
+          }
+        })
+        .withFailureHandler(function(error) {
+          hideLoading();
+          showLoginError('Terjadi kesalahan koneksi: ' + (error.message || error));
+        })
+        .login(pendingLoginIdentifier, pin);
+    }
+
+    // Login Step 2B: Buat PIN 6 Digit Pertama Kali
+    function doSetupInitialPin() {
+      const pin1 = String(document.getElementById('createPinInput').value || '').trim();
+      const pin2 = String(document.getElementById('createPinConfirm').value || '').trim();
+      if (!/^\d{6}$/.test(pin1)) {
+        showLoginError('PIN baru harus terdiri dari tepat 6 digit angka.');
+        return;
+      }
+      if (pin1 !== pin2) {
+        showLoginError('Konfirmasi PIN tidak sama. Silakan periksa kembali.');
+        return;
+      }
+
+      hideLoginMessages();
+      showLoading('Menyimpan PIN keamanan...');
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          hideLoading();
+          if (result && result.success) {
+            currentUser = result.user;
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            resetLoginFlow();
+            showMainApp();
+            showToast('PIN 6 digit berhasil dibuat dan diaktifkan!', 'success', 'Keamanan Aktif');
+          } else {
+            showLoginError((result && result.message) || 'Gagal membuat PIN.');
+          }
+        })
+        .withFailureHandler(function(error) {
+          hideLoading();
+          showLoginError('Terjadi kesalahan koneksi: ' + (error.message || error));
+        })
+        .setupInitialPin(pendingLoginIdentifier, pin1, pin2);
     }
     
     // Show main app
@@ -930,6 +1260,14 @@
       // Set user info
       document.getElementById('userName').textContent = currentUser.nama;
       document.getElementById('userRole').textContent = currentUser.role.toUpperCase();
+
+      // Tampilkan tombol Ganti PIN (semua staf) & Kelola PIN Staf (khusus super_admin)
+      const isStaff = isStaffRoleClient_(currentUser.role);
+      const isSuperAdmin = String(currentUser.role || '').toLowerCase() === 'super_admin';
+      const chgPinBtn = document.getElementById('sidebarChangePinBtn');
+      const mngPinBtn = document.getElementById('sidebarManagePinBtn');
+      if (chgPinBtn) chgPinBtn.style.display = isStaff ? 'block' : 'none';
+      if (mngPinBtn) mngPinBtn.style.display = isSuperAdmin ? 'block' : 'none';
       
       // Generate menu
       generateMenu();
@@ -1123,7 +1461,216 @@
           currentUser = null;
           document.getElementById('loginPage').style.display = 'flex';
           document.getElementById('mainApp').style.display = 'none';
+          const usrInput = document.getElementById('username');
+          if (usrInput) usrInput.value = '';
+          resetLoginFlow();
         }
+      });
+    }
+
+    // ===== GANTI PIN (STAF) & KELOLA PIN STAF (SUPER ADMIN) =====
+    function openChangePinModal() {
+      if (!currentUser || !isStaffRoleClient_(currentUser.role)) return;
+      const frm = document.getElementById('formChangePin');
+      if (frm) frm.reset();
+      ['chgPinOld', 'chgPinNew', 'chgPinConfirm'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.type = 'password';
+      });
+      const errEl = document.getElementById('changePinError');
+      if (errEl) errEl.style.display = 'none';
+      if (isMobileViewport()) {
+        const sb = document.getElementById('sidebar');
+        if (sb) sb.classList.remove('show');
+      }
+      const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalChangePin'));
+      modal.show();
+    }
+
+    function submitChangePin() {
+      const oldPin = String(document.getElementById('chgPinOld').value || '').trim();
+      const newPin = String(document.getElementById('chgPinNew').value || '').trim();
+      const confPin = String(document.getElementById('chgPinConfirm').value || '').trim();
+      const errEl = document.getElementById('changePinError');
+      const showErr = function(m) {
+        if (errEl) { errEl.textContent = m; errEl.style.display = 'block'; }
+      };
+      if (errEl) errEl.style.display = 'none';
+
+      if (!/^\d{6}$/.test(oldPin) || !/^\d{6}$/.test(newPin)) {
+        showErr('PIN lama dan PIN baru harus masing-masing tepat 6 digit angka.');
+        return;
+      }
+      if (newPin !== confPin) {
+        showErr('Konfirmasi PIN baru tidak cocok.');
+        return;
+      }
+      if (oldPin === newPin) {
+        showErr('PIN baru harus berbeda dari PIN lama.');
+        return;
+      }
+
+      showLoading('Memperbarui PIN...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideLoading();
+          if (res && res.success) {
+            if (res.pinStamp && currentUser) {
+              currentUser.pinStamp = res.pinStamp;
+              localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            }
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalChangePin'));
+            if (modal) modal.hide();
+            showToast(res.message || 'PIN berhasil diperbarui!', 'success', 'PIN Diperbarui');
+          } else {
+            showErr((res && res.message) || 'Gagal mengganti PIN.');
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideLoading();
+          showErr('Error: ' + (err.message || err));
+        })
+        .changeMyPin(currentUser.id, oldPin, newPin, confPin);
+    }
+
+    let _staffPinListCache = [];
+
+    function openManageStaffPinModal() {
+      if (!currentUser || String(currentUser.role || '').toLowerCase() !== 'super_admin') return;
+      if (isMobileViewport()) {
+        const sb = document.getElementById('sidebar');
+        if (sb) sb.classList.remove('show');
+      }
+      const searchEl = document.getElementById('staffPinSearch');
+      if (searchEl) searchEl.value = '';
+      const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalManageStaffPin'));
+      modal.show();
+      loadStaffPinList();
+    }
+
+    function loadStaffPinList() {
+      const tbody = document.getElementById('staffPinTableBody');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Memuat daftar akun staf...</td></tr>';
+      }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            _staffPinListCache = Array.isArray(res.users) ? res.users : [];
+            renderStaffPinTable();
+          } else {
+            if (tbody) {
+              tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">' + ((res && res.message) || 'Gagal memuat data.') + '</td></tr>';
+            }
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">Error: ' + (err.message || err) + '</td></tr>';
+          }
+        })
+        .getStaffPinList(currentUser.id, currentUser.pinStamp);
+    }
+
+    function escapeHtmlPin_(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderStaffPinTable() {
+      const q = String((document.getElementById('staffPinSearch') && document.getElementById('staffPinSearch').value) || '').trim().toLowerCase();
+      const total = _staffPinListCache.length;
+      const aktifCount = _staffPinListCache.filter(function(u) { return u.hasPin; }).length;
+      const belumCount = total - aktifCount;
+
+      const elTot = document.getElementById('statStaffPinTotal');
+      const elAkt = document.getElementById('statStaffPinAktif');
+      const elBlm = document.getElementById('statStaffPinBelum');
+      if (elTot) elTot.textContent = total;
+      if (elAkt) elAkt.textContent = aktifCount;
+      if (elBlm) elBlm.textContent = belumCount;
+
+      const filtered = _staffPinListCache.filter(function(u) {
+        if (!q) return true;
+        return (u.nama || '').toLowerCase().includes(q) ||
+               (u.username || '').toLowerCase().includes(q) ||
+               (u.role || '').toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById('staffPinTableBody');
+      if (!tbody) return;
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-muted">Tidak ada akun staf yang cocok.</td></tr>';
+        return;
+      }
+
+      const roleColors = {
+        super_admin: 'bg-danger',
+        admin: 'bg-primary',
+        bendahara: 'bg-info text-dark',
+        ustadz: 'bg-success'
+      };
+
+      tbody.innerHTML = filtered.map(function(u) {
+        const isSelf = currentUser && String(currentUser.id) === String(u.id);
+        const rBadge = roleColors[String(u.role || '').toLowerCase()] || 'bg-secondary';
+        const statusHtml = u.hasPin
+          ? '<span class="badge bg-success-subtle text-success border border-success"><i class="fas fa-lock me-1"></i>PIN Aktif</span>'
+          : '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning"><i class="fas fa-unlock me-1"></i>Belum Buat PIN</span>';
+
+        let actionHtml = '';
+        if (isSelf) {
+          actionHtml = '<span class="badge bg-light text-secondary border">Akun Anda</span>';
+        } else if (u.hasPin) {
+          actionHtml = `<button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmResetStaffPin('${encodeURIComponent(u.id)}', '${encodeURIComponent(u.nama || u.username)}')"><i class="fas fa-undo me-1"></i>Reset PIN</button>`;
+        } else {
+          actionHtml = '<span class="text-muted small">-</span>';
+        }
+
+        return `
+          <tr>
+            <td>
+              <div class="fw-semibold text-dark">${escapeHtmlPin_(u.nama)}</div>
+              <small class="text-muted font-monospace">${escapeHtmlPin_(u.username)}${u.noHp ? ' &bull; ' + escapeHtmlPin_(u.noHp) : ''}</small>
+            </td>
+            <td><span class="badge ${rBadge}">${escapeHtmlPin_(String(u.role || '').toUpperCase())}</span></td>
+            <td>${statusHtml}</td>
+            <td><small class="text-muted">${escapeHtmlPin_(u.lastLogin)}</small></td>
+            <td class="text-end text-nowrap">${actionHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function confirmResetStaffPin(encodedId, encodedNama) {
+      const targetId = decodeURIComponent(encodedId);
+      const targetNama = decodeURIComponent(encodedNama);
+      Swal.fire({
+        icon: 'warning',
+        title: 'Reset PIN Staf?',
+        html: `PIN milik <strong>${escapeHtmlPin_(targetNama)}</strong> akan dihapus.<br><small class="text-muted">User tersebut akan langsung diminta membuat PIN 6 digit baru saat login berikutnya.</small>`,
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: '<i class="fas fa-undo me-1"></i> Ya, Reset PIN',
+        cancelButtonText: 'Batal'
+      }).then(function(res) {
+        if (!res.isConfirmed) return;
+        showLoading('Mereset PIN...');
+        google.script.run
+          .withSuccessHandler(function(r) {
+            hideLoading();
+            if (r && r.success) {
+              showToast(r.message || 'PIN berhasil direset.', 'success', 'Reset PIN Berhasil');
+              loadStaffPinList();
+            } else {
+              showToast((r && r.message) || 'Gagal mereset PIN.', 'error');
+            }
+          })
+          .withFailureHandler(function(err) {
+            hideLoading();
+            showToast('Error: ' + (err.message || err), 'error');
+          })
+          .resetStaffPin(currentUser.id, currentUser.pinStamp, targetId);
       });
     }
     
@@ -19125,6 +19672,110 @@ function exportMonitoringExcel() {
           <button type="button" class="btn btn-success w-100 rounded-pill py-2 fw-bold" data-bs-dismiss="modal">
             <i class="fas fa-check-circle me-1"></i> Saya Mengerti
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ganti PIN 6 Digit (Staf) -->
+  <div class="modal fade" id="modalChangePin" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="formChangePin" class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title fw-bold"><i class="fas fa-key me-2"></i>Ganti PIN Keamanan</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div id="changePinError" class="alert alert-danger small py-2 mb-3" style="display:none;"></div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">PIN Lama (6 Digit)</label>
+            <div class="input-group">
+              <input type="password" class="form-control text-center fw-bold" id="chgPinOld" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required style="letter-spacing: 0.4em; font-size: 1.15rem;">
+              <button type="button" class="btn btn-outline-secondary" onclick="togglePinVisibility('chgPinOld', this)"><i class="fas fa-eye"></i></button>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">PIN Baru (6 Digit)</label>
+            <div class="input-group">
+              <input type="password" class="form-control text-center fw-bold" id="chgPinNew" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required style="letter-spacing: 0.4em; font-size: 1.15rem;">
+              <button type="button" class="btn btn-outline-secondary" onclick="togglePinVisibility('chgPinNew', this)"><i class="fas fa-eye"></i></button>
+            </div>
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold small">Konfirmasi PIN Baru</label>
+            <div class="input-group">
+              <input type="password" class="form-control text-center fw-bold" id="chgPinConfirm" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required style="letter-spacing: 0.4em; font-size: 1.15rem;">
+              <button type="button" class="btn btn-outline-secondary" onclick="togglePinVisibility('chgPinConfirm', this)"><i class="fas fa-eye"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary fw-semibold"><i class="fas fa-save me-1"></i> Simpan PIN Baru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Kelola PIN Staf (Khusus Super Admin) -->
+  <div class="modal fade" id="modalManageStaffPin" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header text-white" style="background: linear-gradient(135deg, #2c3e50, #3498db);">
+          <h5 class="modal-title fw-bold"><i class="fas fa-user-shield me-2"></i>Kelola PIN Akun Staf</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-3 p-md-4">
+          <div class="row g-2 mb-3">
+            <div class="col-4">
+              <div class="p-2 rounded bg-light border text-center">
+                <div class="small text-muted">Total Staf</div>
+                <div class="fs-5 fw-bold text-dark" id="statStaffPinTotal">0</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded bg-success-subtle border border-success-subtle text-center">
+                <div class="small text-success">PIN Aktif</div>
+                <div class="fs-5 fw-bold text-success" id="statStaffPinAktif">0</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded bg-warning-subtle border border-warning-subtle text-center">
+                <div class="small text-warning-emphasis">Belum Buat</div>
+                <div class="fs-5 fw-bold text-warning-emphasis" id="statStaffPinBelum">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mb-3">
+            <input type="text" class="form-control form-control-sm" id="staffPinSearch" placeholder="Cari nama, username, atau role..." oninput="renderStaffPinTable()">
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" onclick="loadStaffPinList()">
+              <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th>Nama &amp; Username</th>
+                  <th>Role</th>
+                  <th>Status PIN</th>
+                  <th>Login Terakhir</th>
+                  <th class="text-end">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="staffPinTableBody">
+                <tr><td colspan="5" class="text-center py-4 text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-3 small text-muted">
+            <i class="fas fa-info-circle text-primary me-1"></i> PIN disimpan terenkripsi (SHA-256) sehingga tidak bisa dilihat siapa pun. Jika ustadz/bendahara lupa PIN, klik <strong>Reset PIN</strong> agar mereka dapat membuat PIN 6 digit baru saat login.
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
         </div>
       </div>
     </div>
