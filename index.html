@@ -2276,6 +2276,12 @@ function waliRenderLaporanDetail_(rec) {
       <div class="small fw-bold text-primary mb-1"><i class="fas fa-book-open me-1"></i> Jurnal / Materi Mengajar</div>
       <div class="text-dark small" style="white-space: pre-line; line-height: 1.55;">${esc(rec.jurnal || '-')}</div>
     </div>
+    ${rec.catatan_santri ? `
+    <div class="p-3 rounded mt-2 border border-warning-subtle" style="background: #fffdf2;">
+      <div class="small fw-bold text-warning-emphasis mb-1"><i class="fas fa-comment-dots text-warning me-1"></i> Catatan Khusus Ustadz/Ustadzah untuk Ananda</div>
+      <div class="text-dark small" style="white-space: pre-line; line-height: 1.55;">${esc(rec.catatan_santri)}</div>
+    </div>
+    ` : ''}
   `;
 }
 
@@ -5275,7 +5281,7 @@ function renderPresensiTable(kelas, santriList, container) {
               <th width="45" class="text-center">No</th>
               <th width="95">NIS</th>
               <th>Nama Santri</th>
-              <th width="250" class="text-center">Status Kehadiran &amp; Nilai Harian</th>
+              <th width="265" class="text-center">Kehadiran, Nilai &amp; Catatan</th>
             </tr>
           </thead>
           <tbody>
@@ -5305,6 +5311,7 @@ function renderPresensiTable(kelas, santriList, container) {
                     `).join('')}
                   </div>
                   <div class="text-center text-muted small fst-italic nh-absent-msg" id="nh_abs_${rowKey}" style="display:none; font-size:0.72rem;">Tidak hadir</div>
+                  <input type="text" class="form-control form-control-sm mt-1 inp-catatan-santri" id="cat_${rowKey}" placeholder="Catatan santri (opsional)..." style="font-size:0.75rem;">
                 </td>
               </tr>`;
             }).join('')}
@@ -5424,6 +5431,8 @@ function simpanPresensiSantri() {
         const status = checked ? checked.value : 'H';
         const nhInp = row.querySelector('.inp-nilai-harian');
         const nilaiHarian = (status === 'H' && nhInp) ? nhInp.value.trim() : '';
+        const catInp = row.querySelector('.inp-catatan-santri');
+        const catatanSantri = catInp ? catInp.value.trim() : '';
         presensiData.push({ 
           tanggal, 
           nis, 
@@ -5431,6 +5440,7 @@ function simpanPresensiSantri() {
           kelas, 
           status, 
           nilai_harian: nilaiHarian,
+          catatan_santri: catatanSantri,
           tahun_ajaran: ta, 
           keterangan: jurnalText, 
           input_oleh: currentUser.nama || currentUser.username 
