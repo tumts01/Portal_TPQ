@@ -5506,6 +5506,7 @@ function loadPresensiPage() {
   
   contentArea.innerHTML = `
     <div class="content-card">
+      <div id="presensiTabsShell">
       <ul class="nav nav-tabs" role="tablist">
         <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tabSantri">Presensi Santri</a></li>
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabRekapSantri">Rekap Santri</a></li>
@@ -5643,48 +5644,6 @@ function loadPresensiPage() {
             </div>
             <div id="ep_listResult"></div>
           </div>
-
-          <div id="ep_editorView" style="display:none;">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
-              <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="tutupEditorPresensi()">
-                  <i class="fas fa-arrow-left me-1"></i> Kembali
-                </button>
-                <div>
-                  <h5 class="mb-0 fw-bold" id="ep_editTitle">Edit Presensi</h5>
-                  <small class="text-muted" id="ep_editSubtitle">-</small>
-                </div>
-              </div>
-              <div class="d-flex align-items-center gap-2 flex-wrap">
-                <div id="ep_liveSummary" class="d-flex gap-1 flex-wrap"></div>
-                <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="simpanEditPertemuan()">
-                  <i class="fas fa-save me-1"></i> Simpan Perubahan
-                </button>
-              </div>
-            </div>
-
-            <div class="row g-3 mb-3 p-3 rounded border bg-light">
-              <div class="col-md-4">
-                <label class="form-label small fw-semibold mb-1">Pengajar</label>
-                <input type="text" class="form-control form-control-sm" id="ep_pengajar" list="ep_guru_datalist" placeholder="Nama pengajar...">
-                <datalist id="ep_guru_datalist"></datalist>
-              </div>
-              <div class="col-md-8">
-                <label class="form-label small fw-semibold mb-1">Jurnal / Catatan Kegiatan <span class="text-danger">*</span></label>
-                <textarea class="form-control form-control-sm" id="ep_jurnal" rows="2" placeholder="Materi yang diajarkan..."></textarea>
-              </div>
-            </div>
-
-            <div id="ep_tambahSantriBar" class="mb-3 p-2 rounded border bg-white" style="display:none;"></div>
-            <div id="ep_santriTableWrap"></div>
-
-            <div class="d-flex justify-content-end gap-2 mt-3 pt-3 border-top">
-              <button type="button" class="btn btn-secondary" onclick="tutupEditorPresensi()">Batal</button>
-              <button type="button" class="btn btn-primary fw-semibold px-4" onclick="simpanEditPertemuan()">
-                <i class="fas fa-save me-1"></i> Simpan Perubahan
-              </button>
-            </div>
-          </div>
         </div>
 
         <!-- Tab Mode Hemat Baris (Admin) -->
@@ -5694,6 +5653,50 @@ function loadPresensiPage() {
             <button class="btn btn-outline-primary btn-sm" onclick="loadStatistikDbPresensi()"><i class="fas fa-sync"></i> Refresh Status</button>
           </div>
           <div id="db_presensi_result"></div>
+        </div>
+      </div>
+      </div>
+
+      <!-- Shared Editor View (dipakai bersama oleh Tab Edit Presensi & Tab Rekap Guru) -->
+      <div id="ep_editorView" style="display:none;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="tutupEditorPresensi()">
+              <i class="fas fa-arrow-left me-1"></i> Kembali
+            </button>
+            <div>
+              <h5 class="mb-0 fw-bold" id="ep_editTitle">Edit Presensi</h5>
+              <small class="text-muted" id="ep_editSubtitle">-</small>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div id="ep_liveSummary" class="d-flex gap-1 flex-wrap"></div>
+            <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="simpanEditPertemuan()">
+              <i class="fas fa-save me-1"></i> Simpan Perubahan
+            </button>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3 p-3 rounded border bg-light">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Pengajar</label>
+            <input type="text" class="form-control form-control-sm" id="ep_pengajar" list="ep_guru_datalist" placeholder="Nama pengajar...">
+            <datalist id="ep_guru_datalist"></datalist>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold mb-1">Jurnal / Catatan Kegiatan <span class="text-danger">*</span></label>
+            <textarea class="form-control form-control-sm" id="ep_jurnal" rows="2" placeholder="Materi yang diajarkan..."></textarea>
+          </div>
+        </div>
+
+        <div id="ep_tambahSantriBar" class="mb-3 p-2 rounded border bg-white" style="display:none;"></div>
+        <div id="ep_santriTableWrap"></div>
+
+        <div class="d-flex justify-content-end gap-2 mt-3 pt-3 border-top">
+          <button type="button" class="btn btn-secondary" onclick="tutupEditorPresensi()">Batal</button>
+          <button type="button" class="btn btn-primary fw-semibold px-4" onclick="simpanEditPertemuan()">
+            <i class="fas fa-save me-1"></i> Simpan Perubahan
+          </button>
         </div>
       </div>
     </div>
@@ -6208,6 +6211,16 @@ function loadRekapSantri() {
     .getRekapPresensiSantriKelas(kelas, tahunAjaran);
 }
 
+function canEditRekapGuruRow_(rowNamaGuru) {
+  if (typeof currentUser === 'undefined' || !currentUser) return false;
+  const role = String(currentUser.role || '').toLowerCase().trim();
+  if (role === 'super_admin' || role === 'admin') return true;
+  const gLower = String(rowNamaGuru || '').trim().toLowerCase();
+  const uNama = String(currentUser.nama || '').trim().toLowerCase();
+  const uUser = String(currentUser.username || '').trim().toLowerCase();
+  return Boolean(gLower && ((uNama && gLower === uNama) || (uUser && gLower === uUser)));
+}
+
 function loadRekapGuru() {
   const guruVal = document.getElementById('rg_guru').value;
   const namaGuru = guruVal.includes('|') ? guruVal.split('|')[1] : guruVal;
@@ -6229,29 +6242,39 @@ function loadRekapGuru() {
       
       container.innerHTML = `
         <div class="alert alert-primary">
-          <strong>Total Pertemuan: ${total}</strong> ${namaGuru ? '— ' + namaGuru : ''}
+          <strong>Total Pertemuan: ${total}</strong> ${namaGuru ? '— ' + epEscapeHtml_(namaGuru) : ''}
         </div>
         <div class="table-responsive">
-          <table class="table table-bordered">
+          <table class="table table-bordered table-hover align-middle">
             <thead class="table-light">
               <tr>
-                <th>No</th>
-                <th>Tanggal</th>
+                <th width="50" class="text-center">No</th>
+                <th width="140">Tanggal</th>
                 <th>Guru</th>
                 <th>Kelas/Kegiatan</th>
                 <th>Jurnal Mengajar</th>
+                <th width="135" class="text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              ${data.map((d, i) => `
+              ${data.map((d, i) => {
+                const canEdit = d.id_pertemuan && canEditRekapGuruRow_(d.nama_guru);
+                const encId = encodeURIComponent(d.id_pertemuan || '');
+                const encLabel = encodeURIComponent((d.kelas_kegiatan || '-') + ' (' + formatDate(d.tanggal) + ')');
+                const aksiHtml = canEdit
+                  ? `<button type="button" class="btn btn-sm btn-primary me-1" onclick="bukaEditorPresensi('${encId}', 'rekap_guru')" title="Edit presensi santri & jurnal"><i class="fas fa-edit me-1"></i>Edit</button><button type="button" class="btn btn-sm btn-outline-danger" onclick="konfirmasiHapusPertemuan('${encId}', '${encLabel}', 'rekap_guru')" title="Hapus presensi ini"><i class="fas fa-trash"></i></button>`
+                  : '<span class="text-muted small">-</span>';
+                return `
                 <tr>
-                  <td>${i+1}</td>
-                  <td>${formatDate(d.tanggal)}</td>
-                  <td>${d.nama_guru}</td>
-                  <td>${d.kelas_kegiatan}</td>
-                  <td>${d.jurnal_mengajar}</td>
+                  <td class="text-center">${i+1}</td>
+                  <td class="text-nowrap">${formatDate(d.tanggal)}</td>
+                  <td>${epEscapeHtml_(d.nama_guru)}</td>
+                  <td class="fw-semibold">${epEscapeHtml_(d.kelas_kegiatan)}</td>
+                  <td>${epEscapeHtml_(d.jurnal_mengajar)}</td>
+                  <td class="text-center text-nowrap">${aksiHtml}</td>
                 </tr>
-              `).join('')}
+              `;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -6530,6 +6553,16 @@ let _epInitialized = false;
 let _epCurrentDetail = null;
 let _epEditRows = [];
 let _epSantriTambahan = [];
+let _epReturnSource = 'edit_tab';
+
+function epGetActor_() {
+  if (typeof currentUser === 'undefined' || !currentUser) return null;
+  return {
+    role: currentUser.role || '',
+    nama: currentUser.nama || '',
+    username: currentUser.username || ''
+  };
+}
 
 function epEscapeHtml_(str) {
   return String(str == null ? '' : str)
@@ -6562,10 +6595,10 @@ function initAndLoadEditPresensi() {
 }
 
 function tutupEditorPresensi() {
-  const lv = document.getElementById('ep_listView');
+  const shell = document.getElementById('presensiTabsShell');
   const ev = document.getElementById('ep_editorView');
   if (ev) ev.style.display = 'none';
-  if (lv) lv.style.display = 'block';
+  if (shell) shell.style.display = 'block';
   _epCurrentDetail = null;
 }
 
@@ -6649,8 +6682,9 @@ function loadDaftarPertemuanEdit() {
     .getDaftarPertemuanUntukEdit(filters);
 }
 
-function bukaEditorPresensi(encodedId) {
+function bukaEditorPresensi(encodedId, returnSource) {
   const idPertemuan = decodeURIComponent(encodedId);
+  _epReturnSource = returnSource || 'edit_tab';
   showLoading('Memuat detail presensi...');
   google.script.run
     .withSuccessHandler(function(res) {
@@ -6663,9 +6697,16 @@ function bukaEditorPresensi(encodedId) {
       _epEditRows = (res.santriList || []).map(s => Object.assign({}, s));
       _epSantriTambahan = (res.santriTambahan || []).map(s => Object.assign({}, s));
 
+      const isAdmin = typeof currentUser !== 'undefined' && currentUser &&
+        (currentUser.role === 'super_admin' || currentUser.role === 'admin');
+
       document.getElementById('ep_editTitle').textContent = 'Edit Presensi — ' + _epCurrentDetail.kelas;
       document.getElementById('ep_editSubtitle').textContent = formatDate(_epCurrentDetail.tanggal) + ' • TA ' + (_epCurrentDetail.tahun_ajaran || '-');
-      document.getElementById('ep_pengajar').value = _epCurrentDetail.pengajar || '';
+      const pengajarEl = document.getElementById('ep_pengajar');
+      if (pengajarEl) {
+        pengajarEl.value = _epCurrentDetail.pengajar || '';
+        pengajarEl.disabled = !isAdmin;
+      }
       document.getElementById('ep_jurnal').value = _epCurrentDetail.jurnal || '';
 
       const dl = document.getElementById('ep_guru_datalist');
@@ -6676,8 +6717,10 @@ function bukaEditorPresensi(encodedId) {
       renderEpTambahSantriBar_();
       renderEpEditorTable_();
 
-      document.getElementById('ep_listView').style.display = 'none';
+      const shell = document.getElementById('presensiTabsShell');
+      if (shell) shell.style.display = 'none';
       document.getElementById('ep_editorView').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     })
     .withFailureHandler(function(e) {
       hideLoading();
@@ -6901,6 +6944,7 @@ function simpanEditPertemuan() {
     id_pertemuan: _epCurrentDetail.id_pertemuan,
     pengajar: pengajar,
     jurnal: jurnal,
+    actor: epGetActor_(),
     santriUpdates: _epEditRows.map(s => ({
       token: s.token,
       nis: s.nis,
@@ -6916,9 +6960,11 @@ function simpanEditPertemuan() {
     .withSuccessHandler(function(res) {
       hideLoading();
       if (res && res.success) {
+        const src = _epReturnSource;
         showToast(res.message || 'Perubahan presensi berhasil disimpan!', 'success');
         tutupEditorPresensi();
-        loadDaftarPertemuanEdit();
+        if (src === 'rekap_guru') loadRekapGuru();
+        else loadDaftarPertemuanEdit();
       } else {
         showToast((res && res.message) || 'Gagal menyimpan perubahan.', 'error');
       }
@@ -6930,9 +6976,10 @@ function simpanEditPertemuan() {
     .updateDetailPertemuan(payload);
 }
 
-function konfirmasiHapusPertemuan(encodedId, encodedLabel) {
+function konfirmasiHapusPertemuan(encodedId, encodedLabel, returnSource) {
   const idPertemuan = decodeURIComponent(encodedId);
   const label = decodeURIComponent(encodedLabel);
+  const src = returnSource || 'edit_tab';
   Swal.fire({
     icon: 'warning',
     title: 'Hapus Pertemuan Ini?',
@@ -6950,7 +6997,8 @@ function konfirmasiHapusPertemuan(encodedId, encodedLabel) {
         hideLoading();
         if (res && res.success) {
           showToast(res.message || 'Pertemuan berhasil dihapus.', 'success');
-          loadDaftarPertemuanEdit();
+          if (src === 'rekap_guru') loadRekapGuru();
+          else loadDaftarPertemuanEdit();
           if (typeof window.refreshKelasSudahPresensi === 'function') window.refreshKelasSudahPresensi();
         } else {
           showToast((res && res.message) || 'Gagal menghapus pertemuan.', 'error');
@@ -6960,7 +7008,7 @@ function konfirmasiHapusPertemuan(encodedId, encodedLabel) {
         hideLoading();
         showToast('Error: ' + (e.message || e), 'error');
       })
-      .hapusPertemuanPresensi(idPertemuan);
+      .hapusPertemuanPresensi(idPertemuan, epGetActor_());
   });
 }
 
