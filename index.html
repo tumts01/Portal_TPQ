@@ -5995,6 +5995,66 @@ function loadSantriForPresensi() {
   renderPresensiTable(kelas, cache, container);
 }
 
+function psFormatFotoUrl_(raw, size) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.includes('drive.google.com')) {
+    const m = s.match(/[-\w]{25,}/);
+    if (m) return 'https://drive.google.com/thumbnail?id=' + m[0] + '&sz=w' + (size || 200);
+  }
+  return s;
+}
+
+function psBuildAvatarHtml_(fotoRaw, nama, nis, jk) {
+  const namaClean = String(nama || '').trim();
+  const words = namaClean.split(/\s+/).filter(Boolean);
+  const initials = words.length >= 2
+    ? (words[0][0] + words[1][0]).toUpperCase()
+    : (namaClean.slice(0, 2).toUpperCase() || '?');
+  const isP = String(jk || '').trim().toUpperCase().startsWith('P');
+  const bg = isP ? '#fce7f3' : '#e0f2fe';
+  const fg = isP ? '#be185d' : '#0369a1';
+  const bd = isP ? '#fbcfe8' : '#bae6fd';
+  const thumbUrl = psFormatFotoUrl_(fotoRaw, 200);
+  const largeUrl = psFormatFotoUrl_(fotoRaw, 500);
+
+  const fallbackStyle = `width:56px; height:56px; border-radius:10px; background:${bg}; color:${fg}; border:1.5px solid ${bd}; font-size:0.95rem; font-weight:700; flex-shrink:0; align-items:center; justify-content:center; user-select:none;`;
+
+  if (thumbUrl) {
+    const encLarge = encodeURIComponent(largeUrl);
+    const encNama = encodeURIComponent(namaClean);
+    const encNis = encodeURIComponent(String(nis || '-'));
+    return `
+      <div class="d-inline-flex flex-shrink-0">
+        <img src="${epEscapeHtml_(thumbUrl)}" alt="Foto ${epEscapeHtml_(namaClean)}" loading="lazy"
+             title="Klik untuk memperbesar foto"
+             onclick="psPreviewFotoSantri('${encLarge}', '${encNama}', '${encNis}')"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+             style="width:56px; height:56px; border-radius:10px; object-fit:cover; object-position:center top; border:1.5px solid #cbd5e1; box-shadow:0 1px 3px rgba(0,0,0,0.08); cursor:pointer; background:#f8fafc;">
+        <div style="${fallbackStyle} display:none;">${epEscapeHtml_(initials)}</div>
+      </div>
+    `;
+  }
+  return `<div style="${fallbackStyle} display:flex;">${epEscapeHtml_(initials)}</div>`;
+}
+
+function psPreviewFotoSantri(encUrl, encNama, encNis) {
+  const url = decodeURIComponent(encUrl);
+  const nama = decodeURIComponent(encNama);
+  const nis = decodeURIComponent(encNis);
+  Swal.fire({
+    title: epEscapeHtml_(nama),
+    html: `
+      <div class="text-muted small mb-2">NIS: <span class="font-monospace fw-semibold">${epEscapeHtml_(nis)}</span></div>
+      <img src="${epEscapeHtml_(url)}" alt="${epEscapeHtml_(nama)}" style="max-width:100%; max-height:320px; border-radius:14px; object-fit:cover; box-shadow:0 6px 20px rgba(0,0,0,0.15);">
+    `,
+    showConfirmButton: true,
+    confirmButtonText: 'Tutup',
+    confirmButtonColor: '#0d6efd',
+    width: 380
+  });
+}
+
 function renderPresensiTable(kelas, santriList, container) {
   const targetKelas = (kelas || '').trim().toLowerCase();
   const filtered = santriList.filter(s => 
@@ -6027,9 +6087,8 @@ function renderPresensiTable(kelas, santriList, container) {
         <table class="table table-bordered table-hover align-middle">
           <thead class="table-light">
             <tr>
-              <th width="45" class="text-center">No</th>
-              <th width="95">NIS</th>
-              <th>Nama Santri</th>
+              <th width="42" class="text-center">No</th>
+              <th>Santri</th>
               <th width="265" class="text-center">Kehadiran, Nilai &amp; Catatan</th>
             </tr>
           </thead>
@@ -6037,11 +6096,20 @@ function renderPresensiTable(kelas, santriList, container) {
             ${filtered.map((s, i) => {
               const nisVal = String(s.NIS || '').trim();
               const rowKey = nisVal || ('row_' + i);
+              const fotoRaw = s.Foto_URL || s.Foto || s.foto || '';
+              const avatarHtml = psBuildAvatarHtml_(fotoRaw, s.Nama_Santri, nisVal || '-', s.Jenis_Kelamin);
               return `
-              <tr data-row-key="${rowKey}">
+              <tr data-row-key="${epEscapeHtml_(rowKey)}" data-nis="${epEscapeHtml_(nisVal || '-')}" data-nama="${epEscapeHtml_(s.Nama_Santri)}">
                 <td class="text-center text-muted small">${i+1}</td>
-                <td class="small font-monospace">${nisVal || '-'}</td>
-                <td class="fw-semibold">${s.Nama_Santri}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    ${avatarHtml}
+                    <div>
+                      <div class="fw-semibold text-dark lh-sm">${epEscapeHtml_(s.Nama_Santri)}</div>
+                      <small class="text-muted font-monospace">${epEscapeHtml_(nisVal || '-')}</small>
+                    </div>
+                  </div>
+                </td>
                 <td>
                   <div class="btn-group w-100 mb-1" role="group">
                     <input type="radio" class="btn-check" name="status_${rowKey}" id="h_${rowKey}" value="H" checked onchange="onPresensiStatusChange('${rowKey}', 'H')">
@@ -6174,8 +6242,8 @@ function simpanPresensiSantri() {
     const presensiData = [];
     if (rows.length > 0) {
       rows.forEach(row => {
-        const nis = row.cells[1].textContent.trim();
-        const nama = row.cells[2].textContent.trim();
+        const nis = (row.getAttribute('data-nis') || (row.cells[1] ? row.cells[1].textContent : '')).trim();
+        const nama = (row.getAttribute('data-nama') || (row.cells[2] ? row.cells[2].textContent : '')).trim();
         const checked = row.querySelector('input[type="radio"]:checked');
         const status = checked ? checked.value : 'H';
         const nhInp = row.querySelector('.inp-nilai-harian');
@@ -6868,6 +6936,8 @@ function tambahSantriSusulanKeEdit() {
     token: picked.token,
     nis: picked.nis || '-',
     nama_santri: picked.nama_santri,
+    foto_url: picked.foto_url || '',
+    jenis_kelamin: picked.jenis_kelamin || '',
     status: 'H',
     nilai_harian: '',
     catatan_santri: ''
@@ -6941,9 +7011,8 @@ function renderEpEditorTable_() {
       <table class="table table-bordered table-hover align-middle">
         <thead class="table-light">
           <tr>
-            <th width="45" class="text-center">No</th>
-            <th width="95">NIS</th>
-            <th>Nama Santri</th>
+            <th width="42" class="text-center">No</th>
+            <th>Santri</th>
             <th width="275" class="text-center">Kehadiran, Nilai &amp; Catatan</th>
           </tr>
         </thead>
@@ -6952,11 +7021,19 @@ function renderEpEditorTable_() {
             const st = s.status || 'H';
             const isH = st === 'H';
             const curNh = isH ? (s.nilai_harian || '') : '';
+            const avatarHtml = psBuildAvatarHtml_(s.foto_url || '', s.nama_santri, s.nis || '-', s.jenis_kelamin || '');
             return `
               <tr data-ep-idx="${idx}">
                 <td class="text-center text-muted small">${idx + 1}</td>
-                <td class="small font-monospace">${epEscapeHtml_(s.nis || '-')}</td>
-                <td class="fw-semibold">${epEscapeHtml_(s.nama_santri)}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    ${avatarHtml}
+                    <div>
+                      <div class="fw-semibold text-dark lh-sm">${epEscapeHtml_(s.nama_santri)}</div>
+                      <small class="text-muted font-monospace">${epEscapeHtml_(s.nis || '-')}</small>
+                    </div>
+                  </div>
+                </td>
                 <td>
                   <div class="btn-group w-100 mb-1" role="group">
                     <input type="radio" class="btn-check" name="ep_status_${idx}" id="ep_h_${idx}" value="H" ${st === 'H' ? 'checked' : ''} onchange="onEpStatusChange(${idx}, 'H')">
