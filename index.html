@@ -4968,6 +4968,7 @@ function loadPresensiPage() {
               <select class="form-select" id="ps_kelas" onchange="loadSantriForPresensi()">
                 <option value="">-- Pilih Kelas --</option>
               </select>
+              <small id="ps_kelas_info" class="text-muted d-block mt-1" style="font-size:0.74rem;"></small>
             </div>
               <div class="col-md-3">
                 <label>Tahun Ajaran</label>
@@ -4980,7 +4981,7 @@ function loadPresensiPage() {
               </div>
             <div class="col-md-4">
               <label>Tanggal</label>
-              <input type="date" class="form-control" id="ps_tanggal" value="${new Date().toISOString().split('T')[0]}">
+              <input type="date" class="form-control" id="ps_tanggal" value="${(() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })()}" onchange="refreshKelasSudahPresensi()">
             </div>
             <div class="col-md-2 d-flex align-items-end">
               <button class="btn btn-primary" onclick="simpanPresensiSantri()">
@@ -5087,45 +5088,94 @@ function loadPresensiPage() {
       if (rsTa) rsTa.value = config.TAHUN_AJARAN;
     }
   }).getConfig();
-    // Load Jenis Kegiatan Guru
-    let _kegiatanArray = [];
-    let _kelasArray = [];
-    
-    function renderPsKelas() {
+    // Load Jenis Kegiatan Guru & Daftar Kelas (sembunyikan kelas yang sudah presensi pada tanggal terpilih kecuali RAPAT/ISTIGHOSAH/LAIN-LAIN)
+    window._psKegiatanArray = [];
+    window._psKelasArray = [];
+    window._psKelasSudahSet = new Set();
+
+    window.renderPsKelas = function() {
       const psKelas = document.getElementById('ps_kelas');
-      if (psKelas) {
-        const combined = [..._kegiatanArray, ..._kelasArray];
-        const uniqueCombined = Array.from(new Set(combined)).sort((a, b) => a.localeCompare(b));
-        psKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>' + 
-          uniqueCombined.map(k => `<option value="${k}">${k}</option>`).join('');
+      if (!psKelas) return;
+      const prevVal = psKelas.value;
+      const specialKeep = new Set(['RAPAT', 'ISTIGHOSAH', 'LAIN-LAIN']);
+      const combined = [...(window._psKegiatanArray || []), ...(window._psKelasArray || [])];
+      const uniqueAll = Array.from(new Set(combined.map(k => String(k || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+
+      let hiddenCount = 0;
+      const visible = uniqueAll.filter(k => {
+        const kU = k.toUpperCase();
+        if (specialKeep.has(kU)) return true;
+        if (window._psKelasSudahSet && window._psKelasSudahSet.has(kU)) {
+          hiddenCount++;
+          return false;
+        }
+        return true;
+      });
+
+      psKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
+        visible.map(k => `<option value="${k}">${k}</option>`).join('');
+
+      if (prevVal && visible.includes(prevVal)) {
+        psKelas.value = prevVal;
+      } else if (prevVal) {
+        psKelas.value = '';
+        const listEl = document.getElementById('ps_santriList');
+        if (listEl) listEl.innerHTML = '';
       }
-    }
+
+      const infoEl = document.getElementById('ps_kelas_info');
+      if (infoEl) {
+        infoEl.textContent = hiddenCount > 0
+          ? `${hiddenCount} kelas sudah dipresensi tgl ini (disembunyikan)`
+          : '';
+      }
+    };
+
+    window.refreshKelasSudahPresensi = function() {
+      const tglEl = document.getElementById('ps_tanggal');
+      const tgl = tglEl ? tglEl.value : '';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          const arr = (res && Array.isArray(res.kelasSudah)) ? res.kelasSudah : [];
+          window._psKelasSudahSet = new Set(arr.map(x => String(x || '').trim().toUpperCase()));
+          window.renderPsKelas();
+        })
+        .withFailureHandler(function() {
+          window._psKelasSudahSet = new Set();
+          window.renderPsKelas();
+        })
+        .getKelasSudahPresensiByTanggal(tgl);
+    };
 
     google.script.run.withSuccessHandler(function(kegiatanList) {
       window._kegiatanGuruList = kegiatanList;
-      _kegiatanArray = kegiatanList;
-      renderPsKelas();
+      window._psKegiatanArray = kegiatanList || [];
+      window.renderPsKelas();
       refreshPgKelasDropdown();
     }).getJenisKegiatanGuru();
 
   google.script.run.withSuccessHandler(function(kelasList) {
-    _kelasArray = kelasList.map(k => k.Nama_Kelas);
-    renderPsKelas();
+    window._psKelasArray = (kelasList || []).map(k => k.Nama_Kelas);
+    window.renderPsKelas();
     
     const rsKelas = document.getElementById('rs_kelas');
     if (rsKelas) {
-      const uniqueKelas = Array.from(new Set(_kelasArray)).sort((a,b) => a.localeCompare(b));
+      const uniqueKelas = Array.from(new Set(window._psKelasArray)).sort((a,b) => a.localeCompare(b));
       rsKelas.innerHTML = '<option value="">-- Semua Kelas --</option>' + 
         uniqueKelas.map(k => `<option value="${k}">${k}</option>`).join('');
     }
   }).withFailureHandler(function(e) {
     showToast('Gagal memuat daftar kelas: ' + e.message, 'error');
   }).getKelasList();
+
+  // Muat daftar kelas yang sudah dipresensi hari ini
+  window.refreshKelasSudahPresensi();
   
   // Pre-load semua santri sekali saja ke cache
   showLoading('Memuat data santri...');
   google.script.run.withSuccessHandler(function(list) {
     _presensiSantriCache = list;
+    window._presensiSantriCache = list;
     hideLoading();
   }).withFailureHandler(function(e) {
     hideLoading();
@@ -5407,6 +5457,14 @@ function simpanPresensiSantri() {
         hideLoading();
         showToast('Jurnal dan Presensi berhasil disimpan!', 'success');
         if (jurnalInput) jurnalInput.value = '';
+        // Langsung hilangkan kelas yang baru disimpan dari dropdown (kecuali RAPAT/ISTIGHOSAH/LAIN-LAIN)
+        const kU = String(kelas || '').trim().toUpperCase();
+        if (kU && kU !== 'RAPAT' && kU !== 'ISTIGHOSAH' && kU !== 'LAIN-LAIN') {
+          if (!window._psKelasSudahSet) window._psKelasSudahSet = new Set();
+          window._psKelasSudahSet.add(kU);
+          if (typeof window.renderPsKelas === 'function') window.renderPsKelas();
+        }
+        if (typeof window.refreshKelasSudahPresensi === 'function') window.refreshKelasSudahPresensi();
       })
       .withFailureHandler(function(e) {
         hideLoading();
