@@ -5511,6 +5511,7 @@ function loadPresensiPage() {
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabRekapSantri">Rekap Santri</a></li>
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabRekapGuru">Rekap Guru</a></li>
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabJurnalKelas" onclick="loadJurnalKelas()">Jurnal Kelas</a></li>
+        <li class="nav-item" id="navTabEditPresensi" style="display:none;"><a class="nav-link" data-bs-toggle="tab" href="#tabEditPresensi" onclick="initAndLoadEditPresensi()"><i class="fas fa-edit text-primary me-1"></i>Edit Presensi</a></li>
         <li class="nav-item" id="navTabDbPresensi" style="display:none;"><a class="nav-link" data-bs-toggle="tab" href="#tabDbPresensi" onclick="loadStatistikDbPresensi()"><i class="fas fa-database text-success me-1"></i>Mode Hemat Baris</a></li>
       </ul>
       
@@ -5606,6 +5607,86 @@ function loadPresensiPage() {
           </div>
           <div id="jk_result"></div>
         </div>
+        <!-- Tab Edit Presensi (Admin) -->
+        <div class="tab-pane fade" id="tabEditPresensi">
+          <div id="ep_listView">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h5 class="mb-0"><i class="fas fa-edit text-primary me-2"></i>Riwayat &amp; Edit Presensi Santri</h5>
+                <small class="text-muted">Perbaiki status kehadiran (H/S/I/A), nilai harian, catatan santri, pengajar, atau jurnal jika ada kesalahan input.</small>
+              </div>
+            </div>
+            <div class="row g-2 mb-3 p-3 bg-light rounded border">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Dari Tanggal</label>
+                <input type="date" class="form-control form-control-sm" id="ep_tgl_dari">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Sampai Tanggal</label>
+                <input type="date" class="form-control form-control-sm" id="ep_tgl_sampai">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Kelas</label>
+                <select class="form-select form-select-sm" id="ep_kelas">
+                  <option value="">-- Semua Kelas --</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Tahun Ajaran</label>
+                <input type="text" class="form-control form-control-sm" id="ep_tahun_ajaran" value="">
+              </div>
+              <div class="col-md-1 d-flex align-items-end">
+                <button type="button" class="btn btn-primary btn-sm w-100" onclick="loadDaftarPertemuanEdit()" title="Cari Pertemuan">
+                  <i class="fas fa-search"></i>
+                </button>
+              </div>
+            </div>
+            <div id="ep_listResult"></div>
+          </div>
+
+          <div id="ep_editorView" style="display:none;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="tutupEditorPresensi()">
+                  <i class="fas fa-arrow-left me-1"></i> Kembali
+                </button>
+                <div>
+                  <h5 class="mb-0 fw-bold" id="ep_editTitle">Edit Presensi</h5>
+                  <small class="text-muted" id="ep_editSubtitle">-</small>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div id="ep_liveSummary" class="d-flex gap-1 flex-wrap"></div>
+                <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="simpanEditPertemuan()">
+                  <i class="fas fa-save me-1"></i> Simpan Perubahan
+                </button>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3 p-3 rounded border bg-light">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Pengajar</label>
+                <input type="text" class="form-control form-control-sm" id="ep_pengajar" list="ep_guru_datalist" placeholder="Nama pengajar...">
+                <datalist id="ep_guru_datalist"></datalist>
+              </div>
+              <div class="col-md-8">
+                <label class="form-label small fw-semibold mb-1">Jurnal / Catatan Kegiatan <span class="text-danger">*</span></label>
+                <textarea class="form-control form-control-sm" id="ep_jurnal" rows="2" placeholder="Materi yang diajarkan..."></textarea>
+              </div>
+            </div>
+
+            <div id="ep_tambahSantriBar" class="mb-3 p-2 rounded border bg-white" style="display:none;"></div>
+            <div id="ep_santriTableWrap"></div>
+
+            <div class="d-flex justify-content-end gap-2 mt-3 pt-3 border-top">
+              <button type="button" class="btn btn-secondary" onclick="tutupEditorPresensi()">Batal</button>
+              <button type="button" class="btn btn-primary fw-semibold px-4" onclick="simpanEditPertemuan()">
+                <i class="fas fa-save me-1"></i> Simpan Perubahan
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- Tab Mode Hemat Baris (Admin) -->
         <div class="tab-pane fade" id="tabDbPresensi">
           <div class="d-flex justify-content-between align-items-center mb-3">
@@ -5621,6 +5702,7 @@ function loadPresensiPage() {
   // Declare cache
   let _presensiSantriCache = [];
   window._presensiSantriCache = _presensiSantriCache;
+  _epInitialized = false;
   
   if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'super_admin') {
     setTimeout(() => { document.getElementById('ps_tahun_ajaran').disabled = true; }, 500);
@@ -5630,6 +5712,8 @@ function loadPresensiPage() {
     setTimeout(() => { 
       const btn = document.getElementById('btn_save_ta');
       if (btn) btn.style.display = 'block';
+      const navEdit = document.getElementById('navTabEditPresensi');
+      if (navEdit) navEdit.style.display = 'block';
       const navDb = document.getElementById('navTabDbPresensi');
       if (navDb) navDb.style.display = 'block';
     }, 500);
@@ -5639,8 +5723,10 @@ function loadPresensiPage() {
     if (config && config.TAHUN_AJARAN) {
       const psTa = document.getElementById('ps_tahun_ajaran');
       const rsTa = document.getElementById('rs_tahun_ajaran');
+      const epTa = document.getElementById('ep_tahun_ajaran');
       if (psTa) psTa.value = config.TAHUN_AJARAN;
       if (rsTa) rsTa.value = config.TAHUN_AJARAN;
+      if (epTa) epTa.value = config.TAHUN_AJARAN;
     }
   }).getConfig();
     // Load Jenis Kegiatan Guru & Daftar Kelas (sembunyikan kelas yang sudah presensi pada tanggal terpilih kecuali RAPAT/ISTIGHOSAH/LAIN-LAIN)
@@ -5718,6 +5804,12 @@ function loadPresensiPage() {
       const uniqueKelas = Array.from(new Set(window._psKelasArray)).sort((a,b) => a.localeCompare(b));
       rsKelas.innerHTML = '<option value="">-- Semua Kelas --</option>' + 
         uniqueKelas.map(k => `<option value="${k}">${k}</option>`).join('');
+    }
+    const epKelas = document.getElementById('ep_kelas');
+    if (epKelas) {
+      const uniqueKelasEp = Array.from(new Set([...(window._psKegiatanArray || []), ...window._psKelasArray])).filter(Boolean).sort((a,b) => a.localeCompare(b));
+      epKelas.innerHTML = '<option value="">-- Semua Kelas --</option>' +
+        uniqueKelasEp.map(k => `<option value="${k}">${k}</option>`).join('');
     }
   }).withFailureHandler(function(e) {
     showToast('Gagal memuat daftar kelas: ' + e.message, 'error');
@@ -6430,6 +6522,446 @@ function ubahModePresensi(modeTarget) {
       hideLoading();
       showToast('Gagal mengubah mode: ' + e.message, 'error');
     })[fn]();
+}
+
+// ======================= EDIT PRESENSI (ADMIN) =======================
+
+let _epInitialized = false;
+let _epCurrentDetail = null;
+let _epEditRows = [];
+let _epSantriTambahan = [];
+
+function epEscapeHtml_(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function epToIsoLocal_(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function initAndLoadEditPresensi() {
+  const elDari = document.getElementById('ep_tgl_dari');
+  const elSampai = document.getElementById('ep_tgl_sampai');
+  if (!_epInitialized) {
+    const today = new Date();
+    const past14 = new Date();
+    past14.setDate(today.getDate() - 14);
+    if (elDari && !elDari.value) elDari.value = epToIsoLocal_(past14);
+    if (elSampai && !elSampai.value) elSampai.value = epToIsoLocal_(today);
+    const epTa = document.getElementById('ep_tahun_ajaran');
+    const psTa = document.getElementById('ps_tahun_ajaran');
+    if (epTa && !epTa.value && psTa && psTa.value) epTa.value = psTa.value;
+    _epInitialized = true;
+  }
+  tutupEditorPresensi();
+  loadDaftarPertemuanEdit();
+}
+
+function tutupEditorPresensi() {
+  const lv = document.getElementById('ep_listView');
+  const ev = document.getElementById('ep_editorView');
+  if (ev) ev.style.display = 'none';
+  if (lv) lv.style.display = 'block';
+  _epCurrentDetail = null;
+}
+
+function loadDaftarPertemuanEdit() {
+  const container = document.getElementById('ep_listResult');
+  if (!container) return;
+  container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div><p class="mt-2 small text-muted">Memuat riwayat presensi...</p></div>';
+
+  const filters = {
+    tanggalDari: document.getElementById('ep_tgl_dari') ? document.getElementById('ep_tgl_dari').value : '',
+    tanggalSampai: document.getElementById('ep_tgl_sampai') ? document.getElementById('ep_tgl_sampai').value : '',
+    kelas: document.getElementById('ep_kelas') ? document.getElementById('ep_kelas').value : '',
+    tahunAjaran: document.getElementById('ep_tahun_ajaran') ? document.getElementById('ep_tahun_ajaran').value.trim() : ''
+  };
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.success) {
+        container.innerHTML = `<div class="alert alert-warning">${epEscapeHtml_((res && res.message) || 'Gagal memuat daftar pertemuan.')}</div>`;
+        return;
+      }
+      const list = Array.isArray(res.list) ? res.list : [];
+      if (list.length === 0) {
+        container.innerHTML = '<div class="alert alert-info mb-0"><i class="fas fa-info-circle me-1"></i> Tidak ada riwayat presensi pada rentang filter ini. Coba perluas rentang tanggal atau kosongkan filter kelas.</div>';
+        return;
+      }
+
+      const infoTrunc = res.total > list.length
+        ? `<div class="small text-muted mb-2">Menampilkan ${list.length} dari ${res.total} pertemuan terbaru. Gunakan filter tanggal/kelas untuk mempersempit hasil.</div>`
+        : `<div class="small text-muted mb-2">Ditemukan <strong>${list.length}</strong> pertemuan.</div>`;
+
+      container.innerHTML = infoTrunc + `
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover align-middle small">
+            <thead class="table-light">
+              <tr>
+                <th width="115">Tanggal</th>
+                <th width="150">Kelas / Kegiatan</th>
+                <th width="160">Pengajar</th>
+                <th width="150" class="text-center">Ringkasan</th>
+                <th>Jurnal</th>
+                <th width="135" class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(item => {
+                const encId = encodeURIComponent(item.id_pertemuan);
+                const encLabel = encodeURIComponent(item.kelas + ' (' + formatDate(item.tanggal) + ')');
+                const ringkasanHtml = item.jml_santri > 0
+                  ? `<span class="badge bg-success me-1">H: ${item.jml_hadir}</span><span class="badge ${item.jml_tidak_hadir > 0 ? 'bg-danger' : 'bg-secondary'}">S/I/A: ${item.jml_tidak_hadir}</span>`
+                  : '<span class="badge bg-secondary">Kegiatan Guru</span>';
+                return `
+                  <tr>
+                    <td class="text-nowrap fw-semibold">${formatDate(item.tanggal)}</td>
+                    <td>
+                      <div class="fw-bold text-dark">${epEscapeHtml_(item.kelas)}</div>
+                      <small class="text-muted">TA ${epEscapeHtml_(item.tahun_ajaran || '-')}</small>
+                    </td>
+                    <td>${epEscapeHtml_(item.pengajar)}</td>
+                    <td class="text-center text-nowrap">${ringkasanHtml}</td>
+                    <td><div style="max-width:300px; white-space:normal;">${epEscapeHtml_(item.jurnal)}</div></td>
+                    <td class="text-center text-nowrap">
+                      <button type="button" class="btn btn-sm btn-primary me-1" onclick="bukaEditorPresensi('${encId}')" title="Edit kehadiran, nilai & catatan">
+                        <i class="fas fa-edit me-1"></i>Edit
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-danger" onclick="konfirmasiHapusPertemuan('${encId}', '${encLabel}')" title="Hapus pertemuan ini">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    })
+    .withFailureHandler(function(e) {
+      container.innerHTML = `<div class="alert alert-danger">Error: ${epEscapeHtml_(e.message || e)}</div>`;
+    })
+    .getDaftarPertemuanUntukEdit(filters);
+}
+
+function bukaEditorPresensi(encodedId) {
+  const idPertemuan = decodeURIComponent(encodedId);
+  showLoading('Memuat detail presensi...');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      hideLoading();
+      if (!res || !res.success) {
+        showToast((res && res.message) || 'Gagal memuat detail presensi.', 'error');
+        return;
+      }
+      _epCurrentDetail = res.pertemuan;
+      _epEditRows = (res.santriList || []).map(s => Object.assign({}, s));
+      _epSantriTambahan = (res.santriTambahan || []).map(s => Object.assign({}, s));
+
+      document.getElementById('ep_editTitle').textContent = 'Edit Presensi — ' + _epCurrentDetail.kelas;
+      document.getElementById('ep_editSubtitle').textContent = formatDate(_epCurrentDetail.tanggal) + ' • TA ' + (_epCurrentDetail.tahun_ajaran || '-');
+      document.getElementById('ep_pengajar').value = _epCurrentDetail.pengajar || '';
+      document.getElementById('ep_jurnal').value = _epCurrentDetail.jurnal || '';
+
+      const dl = document.getElementById('ep_guru_datalist');
+      if (dl && Array.isArray(window._guruListCache)) {
+        dl.innerHTML = window._guruListCache.map(g => `<option value="${epEscapeHtml_(g.Nama)}">`).join('');
+      }
+
+      renderEpTambahSantriBar_();
+      renderEpEditorTable_();
+
+      document.getElementById('ep_listView').style.display = 'none';
+      document.getElementById('ep_editorView').style.display = 'block';
+    })
+    .withFailureHandler(function(e) {
+      hideLoading();
+      showToast('Error: ' + (e.message || e), 'error');
+    })
+    .getDetailPertemuanUntukEdit(idPertemuan);
+}
+
+function renderEpTambahSantriBar_() {
+  const bar = document.getElementById('ep_tambahSantriBar');
+  if (!bar) return;
+  if (!_epSantriTambahan || _epSantriTambahan.length === 0) {
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    return;
+  }
+  bar.style.display = 'block';
+  bar.innerHTML = `
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <small class="fw-semibold text-primary"><i class="fas fa-user-plus me-1"></i>Tambah Santri Susulan di Kelas Ini:</small>
+      <select class="form-select form-select-sm" id="ep_select_tambahan" style="max-width:260px;">
+        <option value="">-- Pilih Santri --</option>
+        ${_epSantriTambahan.map((s, idx) => `<option value="${idx}">${epEscapeHtml_(s.nama_santri)} (${epEscapeHtml_(s.nis || '-')})</option>`).join('')}
+      </select>
+      <button type="button" class="btn btn-sm btn-outline-primary" onclick="tambahSantriSusulanKeEdit()">
+        <i class="fas fa-plus me-1"></i>Tambahkan
+      </button>
+    </div>
+  `;
+}
+
+function tambahSantriSusulanKeEdit() {
+  const sel = document.getElementById('ep_select_tambahan');
+  if (!sel || sel.value === '') return;
+  const idx = parseInt(sel.value, 10);
+  const picked = _epSantriTambahan[idx];
+  if (!picked) return;
+  syncEpDomToState_();
+  _epEditRows.push({
+    token: picked.token,
+    nis: picked.nis || '-',
+    nama_santri: picked.nama_santri,
+    status: 'H',
+    nilai_harian: '',
+    catatan_santri: ''
+  });
+  _epEditRows.sort((a, b) => a.nama_santri.localeCompare(b.nama_santri));
+  _epSantriTambahan.splice(idx, 1);
+  renderEpTambahSantriBar_();
+  renderEpEditorTable_();
+}
+
+function syncEpDomToState_() {
+  _epEditRows.forEach((s, idx) => {
+    const checked = document.querySelector(`input[name="ep_status_${idx}"]:checked`);
+    if (checked) s.status = checked.value;
+    const nhInp = document.getElementById('ep_nh_' + idx);
+    if (nhInp) s.nilai_harian = (s.status === 'H') ? nhInp.value.trim() : '';
+    const catInp = document.getElementById('ep_cat_' + idx);
+    if (catInp) s.catatan_santri = catInp.value.trim();
+  });
+}
+
+function updateEpLiveSummary_() {
+  const wrap = document.getElementById('ep_liveSummary');
+  if (!wrap) return;
+  let cH = 0, cS = 0, cI = 0, cA = 0;
+  _epEditRows.forEach((s, idx) => {
+    const checked = document.querySelector(`input[name="ep_status_${idx}"]:checked`);
+    const st = checked ? checked.value : (s.status || 'H');
+    if (st === 'S') cS++;
+    else if (st === 'I') cI++;
+    else if (st === 'A') cA++;
+    else cH++;
+  });
+  wrap.innerHTML = `
+    <span class="badge bg-success">H: ${cH}</span>
+    <span class="badge bg-warning text-dark">S: ${cS}</span>
+    <span class="badge bg-info text-dark">I: ${cI}</span>
+    <span class="badge bg-danger">A: ${cA}</span>
+  `;
+}
+
+function renderEpEditorTable_() {
+  const wrap = document.getElementById('ep_santriTableWrap');
+  if (!wrap) return;
+  if (_epEditRows.length === 0) {
+    wrap.innerHTML = '<div class="alert alert-info mb-0">Pertemuan ini tidak memiliki daftar santri (kegiatan guru). Anda tetap dapat mengubah Pengajar atau Jurnal di atas.</div>';
+    updateEpLiveSummary_();
+    return;
+  }
+
+  const nilaiBtnsDef = [
+    { val: 'B', cls: 'success', title: 'Baik (95)' },
+    { val: 'B-', cls: 'info', title: 'Baik Kurang (90)' },
+    { val: 'C+', cls: 'primary', title: 'Cukup Plus (83)' },
+    { val: 'C', cls: 'warning', title: 'Cukup (80)' },
+    { val: 'C-', cls: 'secondary', title: 'Cukup Kurang (73)' },
+    { val: 'K', cls: 'danger', title: 'Kurang (70)' }
+  ];
+
+  wrap.innerHTML = `
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 p-2 rounded border bg-light">
+      <div class="small fw-semibold text-dark">
+        <i class="fas fa-star text-warning me-1"></i> Set Cepat Nilai Harian <span class="text-muted fw-normal">(semua santri Hadir)</span>:
+      </div>
+      <div class="d-flex flex-wrap gap-1">
+        ${nilaiBtnsDef.map(n => `<button type="button" class="btn btn-sm btn-outline-${n.cls} py-0 px-2 fw-bold" onclick="epSetSemuaNilaiHarian('${n.val}')">${n.val}</button>`).join('')}
+        <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" onclick="epSetSemuaNilaiHarian('')"><i class="fas fa-eraser me-1"></i>Reset</button>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th width="45" class="text-center">No</th>
+            <th width="95">NIS</th>
+            <th>Nama Santri</th>
+            <th width="275" class="text-center">Kehadiran, Nilai &amp; Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${_epEditRows.map((s, idx) => {
+            const st = s.status || 'H';
+            const isH = st === 'H';
+            const curNh = isH ? (s.nilai_harian || '') : '';
+            return `
+              <tr data-ep-idx="${idx}">
+                <td class="text-center text-muted small">${idx + 1}</td>
+                <td class="small font-monospace">${epEscapeHtml_(s.nis || '-')}</td>
+                <td class="fw-semibold">${epEscapeHtml_(s.nama_santri)}</td>
+                <td>
+                  <div class="btn-group w-100 mb-1" role="group">
+                    <input type="radio" class="btn-check" name="ep_status_${idx}" id="ep_h_${idx}" value="H" ${st === 'H' ? 'checked' : ''} onchange="onEpStatusChange(${idx}, 'H')">
+                    <label class="btn btn-outline-success btn-sm fw-semibold" for="ep_h_${idx}">H</label>
+                    <input type="radio" class="btn-check" name="ep_status_${idx}" id="ep_s_${idx}" value="S" ${st === 'S' ? 'checked' : ''} onchange="onEpStatusChange(${idx}, 'S')">
+                    <label class="btn btn-outline-warning btn-sm fw-semibold" for="ep_s_${idx}">S</label>
+                    <input type="radio" class="btn-check" name="ep_status_${idx}" id="ep_i_${idx}" value="I" ${st === 'I' ? 'checked' : ''} onchange="onEpStatusChange(${idx}, 'I')">
+                    <label class="btn btn-outline-info btn-sm fw-semibold" for="ep_i_${idx}">I</label>
+                    <input type="radio" class="btn-check" name="ep_status_${idx}" id="ep_a_${idx}" value="A" ${st === 'A' ? 'checked' : ''} onchange="onEpStatusChange(${idx}, 'A')">
+                    <label class="btn btn-outline-danger btn-sm fw-semibold" for="ep_a_${idx}">A</label>
+                  </div>
+                  <input type="hidden" id="ep_nh_${idx}" value="${epEscapeHtml_(curNh)}">
+                  <div class="btn-group w-100" id="ep_nh_grp_${idx}" role="group" style="${isH ? '' : 'display:none;'}">
+                    ${nilaiBtnsDef.map(n => {
+                      const active = curNh === n.val;
+                      const btnCls = active
+                        ? ('btn-' + n.cls + (n.cls !== 'warning' && n.cls !== 'info' ? ' text-white' : ''))
+                        : ('btn-outline-' + n.cls);
+                      return `<button type="button" class="btn ${btnCls} btn-sm py-0 px-1 fw-semibold ep-nh-btn" style="font-size:0.75rem;" data-val="${n.val}" data-cls="${n.cls}" title="${n.title}" onclick="epToggleNilaiHarian(${idx}, '${n.val}')">${n.val}</button>`;
+                    }).join('')}
+                  </div>
+                  <div class="text-center text-muted small fst-italic" id="ep_nh_abs_${idx}" style="${isH ? 'display:none;' : 'display:block;'} font-size:0.72rem;">Tidak hadir</div>
+                  <input type="text" class="form-control form-control-sm mt-1" id="ep_cat_${idx}" value="${epEscapeHtml_(s.catatan_santri || '')}" placeholder="Catatan santri (opsional)..." style="font-size:0.75rem;">
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+  updateEpLiveSummary_();
+}
+
+function epSetNilaiRowUI_(idx, val) {
+  const inp = document.getElementById('ep_nh_' + idx);
+  const grp = document.getElementById('ep_nh_grp_' + idx);
+  if (inp) inp.value = val || '';
+  if (!grp) return;
+  grp.querySelectorAll('.ep-nh-btn').forEach(btn => {
+    const bVal = btn.getAttribute('data-val');
+    const bCls = btn.getAttribute('data-cls');
+    const active = Boolean(val && bVal === val);
+    btn.classList.remove('btn-' + bCls, 'btn-outline-' + bCls, 'text-white');
+    if (active) {
+      btn.classList.add('btn-' + bCls);
+      if (bCls !== 'warning' && bCls !== 'info') btn.classList.add('text-white');
+    } else {
+      btn.classList.add('btn-outline-' + bCls);
+    }
+  });
+}
+
+function epToggleNilaiHarian(idx, val) {
+  const inp = document.getElementById('ep_nh_' + idx);
+  const current = inp ? inp.value : '';
+  epSetNilaiRowUI_(idx, current === val ? '' : val);
+}
+
+function onEpStatusChange(idx, status) {
+  const grp = document.getElementById('ep_nh_grp_' + idx);
+  const absMsg = document.getElementById('ep_nh_abs_' + idx);
+  const isH = status === 'H';
+  if (!isH) epSetNilaiRowUI_(idx, '');
+  if (grp) grp.style.display = isH ? '' : 'none';
+  if (absMsg) absMsg.style.display = isH ? 'none' : 'block';
+  updateEpLiveSummary_();
+}
+
+function epSetSemuaNilaiHarian(val) {
+  _epEditRows.forEach((s, idx) => {
+    const checked = document.querySelector(`input[name="ep_status_${idx}"]:checked`);
+    const st = checked ? checked.value : 'H';
+    if (st === 'H') epSetNilaiRowUI_(idx, val);
+  });
+}
+
+function simpanEditPertemuan() {
+  if (!_epCurrentDetail) return;
+  const jurnal = (document.getElementById('ep_jurnal').value || '').trim();
+  const pengajar = (document.getElementById('ep_pengajar').value || '').trim();
+  if (!jurnal) {
+    showToast('Jurnal / Catatan Kegiatan tidak boleh kosong!', 'warning');
+    return;
+  }
+
+  syncEpDomToState_();
+
+  const payload = {
+    id_pertemuan: _epCurrentDetail.id_pertemuan,
+    pengajar: pengajar,
+    jurnal: jurnal,
+    santriUpdates: _epEditRows.map(s => ({
+      token: s.token,
+      nis: s.nis,
+      nama_santri: s.nama_santri,
+      status: s.status || 'H',
+      nilai_harian: s.status === 'H' ? (s.nilai_harian || '') : '',
+      catatan_santri: s.catatan_santri || ''
+    }))
+  };
+
+  showLoading('Menyimpan perubahan presensi...');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      hideLoading();
+      if (res && res.success) {
+        showToast(res.message || 'Perubahan presensi berhasil disimpan!', 'success');
+        tutupEditorPresensi();
+        loadDaftarPertemuanEdit();
+      } else {
+        showToast((res && res.message) || 'Gagal menyimpan perubahan.', 'error');
+      }
+    })
+    .withFailureHandler(function(e) {
+      hideLoading();
+      showToast('Error: ' + (e.message || e), 'error');
+    })
+    .updateDetailPertemuan(payload);
+}
+
+function konfirmasiHapusPertemuan(encodedId, encodedLabel) {
+  const idPertemuan = decodeURIComponent(encodedId);
+  const label = decodeURIComponent(encodedLabel);
+  Swal.fire({
+    icon: 'warning',
+    title: 'Hapus Pertemuan Ini?',
+    html: `Data presensi <strong>${epEscapeHtml_(label)}</strong> beserta catatan ketidakhadirannya akan dihapus permanen.`,
+    showCancelButton: true,
+    confirmButtonColor: '#dc3545',
+    cancelButtonColor: '#6c757d',
+    confirmButtonText: '<i class="fas fa-trash me-1"></i> Ya, Hapus',
+    cancelButtonText: 'Batal'
+  }).then(function(r) {
+    if (!r.isConfirmed) return;
+    showLoading('Menghapus pertemuan...');
+    google.script.run
+      .withSuccessHandler(function(res) {
+        hideLoading();
+        if (res && res.success) {
+          showToast(res.message || 'Pertemuan berhasil dihapus.', 'success');
+          loadDaftarPertemuanEdit();
+          if (typeof window.refreshKelasSudahPresensi === 'function') window.refreshKelasSudahPresensi();
+        } else {
+          showToast((res && res.message) || 'Gagal menghapus pertemuan.', 'error');
+        }
+      })
+      .withFailureHandler(function(e) {
+        hideLoading();
+        showToast('Error: ' + (e.message || e), 'error');
+      })
+      .hapusPertemuanPresensi(idPertemuan);
+  });
 }
 
 </script>
