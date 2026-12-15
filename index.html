@@ -5837,34 +5837,97 @@ function loadPresensiPage() {
       if (epTa) epTa.value = config.TAHUN_AJARAN;
     }
   }).getConfig();
-    // Load Jenis Kegiatan Guru & Daftar Kelas (sembunyikan kelas yang sudah presensi pada tanggal terpilih kecuali RAPAT/ISTIGHOSAH/LAIN-LAIN)
+    // Load Jenis Kegiatan Guru & Daftar Kelas
+    // Hanya tampilkan kelas aktif yang memiliki santri aktif + kegiatan khusus (RAPAT, ISTIGHOSAH, LAIN-LAIN),
+    // serta sembunyikan kelas yang sudah dipresensi pada tanggal terpilih.
     window._psKegiatanArray = [];
     window._psKelasArray = [];
+    window._psKelasRawList = [];
     window._psKelasSudahSet = new Set();
+    window._psSantriLoaded = false;
 
     window.renderPsKelas = function() {
       const psKelas = document.getElementById('ps_kelas');
       if (!psKelas) return;
       const prevVal = psKelas.value;
       const specialKeep = new Set(['RAPAT', 'ISTIGHOSAH', 'LAIN-LAIN']);
-      const combined = [...(window._psKegiatanArray || []), ...(window._psKelasArray || [])];
-      const uniqueAll = Array.from(new Set(combined.map(k => String(k || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
 
-      let hiddenCount = 0;
-      const visible = uniqueAll.filter(k => {
-        const kU = k.toUpperCase();
-        if (specialKeep.has(kU)) return true;
-        if (window._psKelasSudahSet && window._psKelasSudahSet.has(kU)) {
-          hiddenCount++;
-          return false;
+      // Kumpulkan kelas yang statusnya nonaktif/arsip di master Kelas
+      const inactiveKelasSet = new Set();
+      (window._psKelasRawList || []).forEach(k => {
+        const nm = String(k.Nama_Kelas || '').trim().toUpperCase();
+        const st = String(k.Status || 'aktif').trim().toLowerCase();
+        if (nm && (st === 'nonaktif' || st === 'arsip' || st === 'tidak aktif')) {
+          inactiveKelasSet.add(nm);
         }
-        return true;
       });
 
-      psKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
-        visible.map(k => `<option value="${k}">${k}</option>`).join('');
+      // Kumpulkan kelas yang benar-benar memiliki santri aktif
+      const activeSantriKelasSet = new Set();
+      const activeSantriKelasLabels = {};
+      if (window._psSantriLoaded && Array.isArray(window._presensiSantriCache)) {
+        window._presensiSantriCache.forEach(s => {
+          const st = String(s.Status || '').trim().toLowerCase();
+          if (st !== 'aktif' && st !== '') return;
+          const kls = String(s.Kelas || '').trim();
+          if (!kls || kls === '-') return;
+          const kU = kls.toUpperCase();
+          activeSantriKelasSet.add(kU);
+          if (!activeSantriKelasLabels[kU]) activeSantriKelasLabels[kU] = kls;
+        });
+      }
 
-      if (prevVal && visible.includes(prevVal)) {
+      const combined = [
+        ...(window._psKegiatanArray || []),
+        ...(window._psKelasArray || []),
+        ...Object.values(activeSantriKelasLabels)
+      ];
+      const uniqueMap = {};
+      combined.forEach(raw => {
+        const k = String(raw || '').trim();
+        if (!k || k === '-') return;
+        const kU = k.toUpperCase();
+        if (!uniqueMap[kU]) uniqueMap[kU] = k;
+      });
+      // Pastikan kegiatan khusus selalu tersedia
+      ['ISTIGHOSAH', 'LAIN-LAIN', 'RAPAT'].forEach(sp => {
+        if (!uniqueMap[sp]) uniqueMap[sp] = sp;
+      });
+
+      let hiddenSudahCount = 0;
+      const visibleKelas = [];
+      const visibleKhusus = [];
+
+      Object.keys(uniqueMap).sort((a, b) => uniqueMap[a].localeCompare(uniqueMap[b])).forEach(kU => {
+        const label = uniqueMap[kU];
+        if (specialKeep.has(kU)) {
+          visibleKhusus.push(label);
+          return;
+        }
+        if (inactiveKelasSet.has(kU)) return;
+        if (window._psSantriLoaded && !activeSantriKelasSet.has(kU)) return;
+        if (window._psKelasSudahSet && window._psKelasSudahSet.has(kU)) {
+          hiddenSudahCount++;
+          return;
+        }
+        visibleKelas.push(label);
+      });
+
+      const allVisible = [...visibleKelas, ...visibleKhusus];
+      let optsHtml = '<option value="">-- Pilih Kelas --</option>';
+      if (visibleKelas.length > 0) {
+        optsHtml += '<optgroup label="Kelas Aktif">' +
+          visibleKelas.map(k => `<option value="${epEscapeHtml_(k)}">${epEscapeHtml_(k)}</option>`).join('') +
+          '</optgroup>';
+      }
+      if (visibleKhusus.length > 0) {
+        optsHtml += '<optgroup label="Kegiatan Khusus">' +
+          visibleKhusus.map(k => `<option value="${epEscapeHtml_(k)}">${epEscapeHtml_(k)}</option>`).join('') +
+          '</optgroup>';
+      }
+      psKelas.innerHTML = optsHtml;
+
+      if (prevVal && allVisible.includes(prevVal)) {
         psKelas.value = prevVal;
       } else if (prevVal) {
         psKelas.value = '';
@@ -5874,8 +5937,8 @@ function loadPresensiPage() {
 
       const infoEl = document.getElementById('ps_kelas_info');
       if (infoEl) {
-        infoEl.textContent = hiddenCount > 0
-          ? `${hiddenCount} kelas sudah dipresensi tgl ini (disembunyikan)`
+        infoEl.textContent = hiddenSudahCount > 0
+          ? `${hiddenSudahCount} kelas sudah dipresensi tgl ini (disembunyikan)`
           : '';
       }
     };
@@ -5898,26 +5961,27 @@ function loadPresensiPage() {
 
     google.script.run.withSuccessHandler(function(kegiatanList) {
       window._kegiatanGuruList = kegiatanList;
-      window._psKegiatanArray = kegiatanList || [];
+      window._psKegiatanArray = (kegiatanList || []).filter(k => String(k || '').trim() && String(k || '').trim() !== '-');
       window.renderPsKelas();
       refreshPgKelasDropdown();
     }).getJenisKegiatanGuru();
 
   google.script.run.withSuccessHandler(function(kelasList) {
-    window._psKelasArray = (kelasList || []).map(k => k.Nama_Kelas);
+    window._psKelasRawList = kelasList || [];
+    window._psKelasArray = window._psKelasRawList.map(k => String(k.Nama_Kelas || '').trim()).filter(k => k && k !== '-');
     window.renderPsKelas();
     
     const rsKelas = document.getElementById('rs_kelas');
     if (rsKelas) {
       const uniqueKelas = Array.from(new Set(window._psKelasArray)).sort((a,b) => a.localeCompare(b));
       rsKelas.innerHTML = '<option value="">-- Semua Kelas --</option>' + 
-        uniqueKelas.map(k => `<option value="${k}">${k}</option>`).join('');
+        uniqueKelas.map(k => `<option value="${epEscapeHtml_(k)}">${epEscapeHtml_(k)}</option>`).join('');
     }
     const epKelas = document.getElementById('ep_kelas');
     if (epKelas) {
-      const uniqueKelasEp = Array.from(new Set([...(window._psKegiatanArray || []), ...window._psKelasArray])).filter(Boolean).sort((a,b) => a.localeCompare(b));
+      const uniqueKelasEp = Array.from(new Set([...(window._psKegiatanArray || []), ...window._psKelasArray])).filter(k => k && k !== '-').sort((a,b) => a.localeCompare(b));
       epKelas.innerHTML = '<option value="">-- Semua Kelas --</option>' +
-        uniqueKelasEp.map(k => `<option value="${k}">${k}</option>`).join('');
+        uniqueKelasEp.map(k => `<option value="${epEscapeHtml_(k)}">${epEscapeHtml_(k)}</option>`).join('');
     }
   }).withFailureHandler(function(e) {
     showToast('Gagal memuat daftar kelas: ' + e.message, 'error');
@@ -5926,11 +5990,13 @@ function loadPresensiPage() {
   // Muat daftar kelas yang sudah dipresensi hari ini
   window.refreshKelasSudahPresensi();
   
-  // Pre-load semua santri sekali saja ke cache
+  // Pre-load semua santri sekali saja ke cache lalu filter ulang dropdown kelas aktif
   showLoading('Memuat data santri...');
   google.script.run.withSuccessHandler(function(list) {
     _presensiSantriCache = list;
     window._presensiSantriCache = list;
+    window._psSantriLoaded = true;
+    window.renderPsKelas();
     hideLoading();
   }).withFailureHandler(function(e) {
     hideLoading();
