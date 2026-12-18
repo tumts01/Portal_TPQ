@@ -5989,6 +5989,25 @@ function loadPresensiPage() {
 
   // Muat daftar kelas yang sudah dipresensi hari ini
   window.refreshKelasSudahPresensi();
+
+  // Pre-load jurnal pertemuan terakhir per kelas agar tampil otomatis saat guru memilih kelas
+  window._psJurnalTerakhirMap = {};
+  window._psJurnalLoaded = false;
+  google.script.run.withSuccessHandler(function(jurnalList) {
+    const map = {};
+    (jurnalList || []).forEach(function(j) {
+      const kU = String(j.kelas || '').trim().toUpperCase();
+      if (kU) map[kU] = j;
+    });
+    window._psJurnalTerakhirMap = map;
+    window._psJurnalLoaded = true;
+    const curKelas = document.getElementById('ps_kelas') ? document.getElementById('ps_kelas').value : '';
+    if (curKelas) renderPsPrevJurnalBox_(curKelas);
+  }).withFailureHandler(function() {
+    window._psJurnalLoaded = true;
+    const curKelas = document.getElementById('ps_kelas') ? document.getElementById('ps_kelas').value : '';
+    if (curKelas) renderPsPrevJurnalBox_(curKelas);
+  }).getJurnalKelas();
   
   // Pre-load semua santri sekali saja ke cache lalu filter ulang dropdown kelas aktif
   showLoading('Memuat data santri...');
@@ -6208,12 +6227,60 @@ function renderPresensiTable(kelas, santriList, container) {
   html += `
     <div class="mt-4 mb-3 p-3 border rounded bg-light">
       <h6 class="mb-2"><i class="fas fa-book-open text-primary"></i> Jurnal / Catatan Kegiatan <span class="text-danger">*</span></h6>
+      <div id="ps_jurnal_prev_box"></div>
       <p class="text-muted small mb-2">Wajib diisi sebagai laporan presensi guru.</p>
       <textarea class="form-control" id="ps_jurnal" rows="3" placeholder="Tuliskan materi yang diajarkan, catatan rapat, atau kegiatan hari ini..." required></textarea>
     </div>
   `;
   
   container.innerHTML = html;
+  renderPsPrevJurnalBox_(kelas);
+}
+
+function renderPsPrevJurnalBox_(kelas) {
+  const box = document.getElementById('ps_jurnal_prev_box');
+  if (!box) return;
+  const kU = String(kelas || '').trim().toUpperCase();
+  const specialSet = new Set(['RAPAT', 'ISTIGHOSAH', 'LAIN-LAIN']);
+  if (!kU || specialSet.has(kU)) {
+    box.innerHTML = '';
+    return;
+  }
+  if (!window._psJurnalLoaded) {
+    box.innerHTML = '<div class="small text-muted mb-2"><i class="fas fa-spinner fa-spin me-1"></i>Memuat jurnal pertemuan terakhir...</div>';
+    return;
+  }
+  const prev = (window._psJurnalTerakhirMap || {})[kU];
+  if (!prev || !prev.materi) {
+    box.innerHTML = '<div class="small text-muted fst-italic mb-2"><i class="fas fa-info-circle me-1"></i>Belum ada riwayat jurnal sebelumnya untuk kelas ini.</div>';
+    return;
+  }
+  const tglLabel = prev.tanggal ? formatDate(prev.tanggal) : '-';
+  const pengajarLabel = prev.pengajar ? ` • ${epEscapeHtml_(prev.pengajar)}` : '';
+  const encMateri = encodeURIComponent(prev.materi);
+  box.innerHTML = `
+    <div class="p-2 px-3 mb-2 rounded border border-primary-subtle" style="background: #eef6ff;">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+        <div class="small fw-semibold text-primary">
+          <i class="fas fa-history me-1"></i>Jurnal Pertemuan Terakhir
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1 fw-normal">${epEscapeHtml_(tglLabel)}</span>
+          <span class="text-muted fw-normal">${pengajarLabel}</span>
+        </div>
+        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:0.74rem;" onclick="salinJurnalKemarin('${encMateri}')" title="Salin teks jurnal kemarin ke kolom input">
+          <i class="fas fa-copy me-1"></i>Salin
+        </button>
+      </div>
+      <div class="small text-dark" style="white-space: pre-wrap;">${epEscapeHtml_(prev.materi)}</div>
+    </div>
+  `;
+}
+
+function salinJurnalKemarin(encodedMateri) {
+  const inp = document.getElementById('ps_jurnal');
+  if (!inp) return;
+  inp.value = decodeURIComponent(encodedMateri || '');
+  inp.focus();
+  showToast('Jurnal kemarin disalin, silakan sesuaikan materi hari ini.', 'info');
 }
 
 function setNilaiHarianRowUI_(rowKey, val) {
@@ -6353,6 +6420,13 @@ function simpanPresensiSantri() {
         // Langsung hilangkan kelas yang baru disimpan dari dropdown (kecuali RAPAT/ISTIGHOSAH/LAIN-LAIN)
         const kU = String(kelas || '').trim().toUpperCase();
         if (kU && kU !== 'RAPAT' && kU !== 'ISTIGHOSAH' && kU !== 'LAIN-LAIN') {
+          if (!window._psJurnalTerakhirMap) window._psJurnalTerakhirMap = {};
+          window._psJurnalTerakhirMap[kU] = {
+            kelas: kelas,
+            materi: jurnalText,
+            pengajar: (currentUser && (currentUser.nama || currentUser.username)) || '',
+            tanggal: tanggal
+          };
           if (!window._psKelasSudahSet) window._psKelasSudahSet = new Set();
           window._psKelasSudahSet.add(kU);
           if (typeof window.renderPsKelas === 'function') window.renderPsKelas();
